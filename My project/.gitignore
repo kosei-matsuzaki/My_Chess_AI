@@ -1,0 +1,29 @@
+# Unity-generated files
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+UserSettings/
+
+# Crash reports
+*.crash
+
+# Packed Unity assets
+*.unitypackage
+
+# Visual Studio/JetBrains Rider project files
+*.csproj
+*.pidb
+*.sln
+*.suo
+*.user
+*.userprefs
+*.unityproj
+*.booproj
+*.svd
+
+# OS files
+.DS_Store
+Thumbs.db
