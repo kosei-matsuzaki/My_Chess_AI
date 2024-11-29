@@ -4,8 +4,14 @@ MonoImporter:
   externalObjects: {}
   serializedVersion: 2
   defaultReferences:
+  - invalidMoveSound: {instanceID: 0}
+  - selfMoveSound: {fileID: 8300000, guid: 4192c20e364c87e4896a63770fa2b21a, type: 3}
+  - captureSound: {fileID: 8300000, guid: 6bef753a0fc736148bedc63e3f181d3e, type: 3}
+  - castleSound: {fileID: 8300000, guid: 05e3c09496bd0d549b2e4ea20feef5f5, type: 3}
+  - promoteSound: {fileID: 8300000, guid: c9314707e9b3fd249a970135b705ae0b, type: 3}
+  - checkSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
+  - checkmateSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
   - squarePrefab: {fileID: 7517566863071471010, guid: 915559bfe85f85b43b0bcb92f1e9d261, type: 3}
-  - piecePrefab: {fileID: 7517566863071471010, guid: 915559bfe85f85b43b0bcb92f1e9d261, type: 3}
   - whitePawn: {fileID: -348764986, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
   - whiteKnight: {fileID: 13644251, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
   - whiteBishop: {fileID: -1529590982, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}

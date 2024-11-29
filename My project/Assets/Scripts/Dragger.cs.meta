@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: eba40b7e79a218a4abcc98a1b5da0d68
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - moveSound: {fileID: 8300000, guid: 6032a28fb3ec17c42aa9ce4fb9182c93, type: 3}
+  - invalidSound: {fileID: 8300000, guid: 6034bb4017a416c4a9703e76a3fa434f, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
