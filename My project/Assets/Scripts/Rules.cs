@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine.AI;
 
 public static class Turn {
@@ -17,11 +18,11 @@ public static class MoveType {
 }
 
 
-public static class PreComputedMoveTypeData {
+public static class PreComputedMoveData {
     public static readonly int[] DirectionOffsets = { 8, -8, -1, 1, 7, -7, 9, -9 };
     public static readonly int[][] NumSquaresToEdge = new int[64][];
 
-    static PreComputedMoveTypeData() {
+    static PreComputedMoveData() {
         for (int file = 0; file < 8; file++) {
             for (int rank = 0; rank < 8; rank++) {
                 int numNorth = 7 - rank;
@@ -43,6 +44,20 @@ public static class PreComputedMoveTypeData {
                     Math.Min(numSouth, numWest)
                 };
             }
+        }
+    }
+
+    public struct Move {
+        public readonly int StartSquare;
+        public readonly int TargetSquare;
+    }
+
+    List<Move> moves;
+
+    public List<Move> GenerateMoves () {
+        moves = new List<Move> ();
+        for (int startSquare = 0; startSquare < 64; startSquare ++) {
+            int piece = Board.Square[startSquare];
         }
     }
 }
