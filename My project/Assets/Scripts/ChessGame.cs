@@ -1,13 +1,17 @@
 using System.Linq;
 using UnityEngine;
 using System.Collections.Generic;
+using System;
 
 public class ChessGame : MonoBehaviour
 {
     public Color lightCol = Color.white;
     public Color darkCol = Color.black;
-    public Color startCol = Color.green;
-    public Color targetCol = Color.cyan;
+    public Color movableLightCol = Color.red;
+    public Color movableDarkCol = Color.gray;
+    public Color historyLightCol = Color.green;
+    public Color historyDarkCol = Color.cyan;
+
     private AudioSource audioSource;
     public AudioClip invalidMoveSound, selfMoveSound, captureSound, castleSound, promoteSound, checkSound, checkmateSound;
     public GameObject squarePrefab; // マスの画像
@@ -65,17 +69,39 @@ public class ChessGame : MonoBehaviour
         for (int file = 0; file < 8; file++)
         {
             for (int rank = 0; rank < 8; rank++)
-            {
-                int piece = Board.Square[rank * 8 + file];
-
-                bool isStartSquare = (piece & Piece.Start) != 0;
-                bool isTargetSquare = (piece & Piece.Target) != 0;
-                bool isLightSquare = (file + rank) % 2 != 0;
-
-                var squareColor = isStartSquare ? startCol : isTargetSquare ? targetCol : isLightSquare ? lightCol : darkCol;
+            {   
+                int square = Board.SquareIndex(rank, file);
+                var squareColor = SquareColor(square);
                 var position = new Vector2(-3.5f + file, -3.5f + rank); // マスの中央座標
 
                 DrawSquare(squareColor, position);
+            }
+        }
+    }
+
+    Color SquareColor(int square) {
+        // マスの色の決定
+        bool isStartSquare = square == Board.StartSquare || square == Board.PreviousStartSquare;
+        bool isTargetSquare = square == Board.TargetSquare;
+        Move move = MoveData.FindMove(Board.StartSquare, square);
+
+        if (move.Type != MoveType.Invalid) { // 移動候補地
+            if (Board.IsLightSquare(square)) {
+                return movableLightCol;
+            } else {
+                return movableDarkCol;
+            }
+        } else if (isStartSquare || isTargetSquare) { // 選択ピース
+            if (Board.IsLightSquare(square)) {
+                return historyLightCol;
+            } else {
+                return historyDarkCol;
+            }
+        } else {
+            if (Board.IsLightSquare(square)) {
+                return lightCol;
+            } else {
+                return darkCol;
             }
         }
     }
@@ -109,7 +135,7 @@ public class ChessGame : MonoBehaviour
 
         for (int i = 0; i < Board.Square.Length; i++)
         {
-            int piece = Board.Square[i] & ~(Piece.Start | Piece.Target);
+            int piece = Board.Square[i];
             if (piece == Piece.None) continue;
 
             int file = i % 8;
@@ -142,12 +168,11 @@ public class ChessGame : MonoBehaviour
         pieceObject.AddComponent<BoxCollider2D>();
 
         // マウス処理
-        pieceObject.AddComponent<Dragger>();
+        pieceObject.AddComponent<MouseHandler>();
 
         pieces.Add(pieceObject);
     }
 
-    
     void PlayInvalidMoveSound() {
         audioSource.PlayOneShot(invalidMoveSound);
     }

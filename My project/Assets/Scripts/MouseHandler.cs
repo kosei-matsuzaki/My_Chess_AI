@@ -2,54 +2,68 @@ using System;
 using System.IO;
 using UnityEngine;
 
-public class Dragger : MonoBehaviour
+public class MouseHandler : MonoBehaviour
 {
     private Vector3 originalPosition; // 選択ピースの元の座標
+    private bool selected;
 
     private void Start()
     {   
         originalPosition = transform.position;
+        selected = false;
     }
 
     private void OnMouseDown()
     {   
-        // カーソルの位置にピースを合わせる
-        transform.position = GetMouseWorldPosition();
+        int square = PositionToSquare(originalPosition);
+        if (Piece.IsColor(Board.Square[square], Board.ColorToMove)) {
+            // カーソルの位置にピースを合わせる
+            transform.position = GetMouseWorldPosition();
 
-        //選択したマスの色の更新
-        int pieceIndex = PositionToPieceIndex(originalPosition);
-        Board.UpdateBoard(pieceIndex, Piece.Start, true);
+            // 選択マスの更新
+            Board.UpdateBoard(Board.TargetSquare, Board.PreviousStartSquare, square);
+        }
     }
 
     private void OnMouseDrag()
     {
-        transform.position = GetMouseWorldPosition();
+        int index = PositionToSquare(originalPosition);
+        if (Piece.IsColor(Board.Square[index], Board.ColorToMove)) {
+            transform.position = GetMouseWorldPosition();
+        }
     }
 
     private void OnMouseUp()
     {
         Vector3 targetPosition = GetNearestSquarePosition(transform.position);
-        int startPieceIndex = PositionToPieceIndex(originalPosition);
-        int targetPieceIndex = PositionToPieceIndex(targetPosition);
+        int startSquare = PositionToSquare(originalPosition);
+        int targetSquare = PositionToSquare(targetPosition);
 
-        int moveType = Rules.DistinguishMove(startPieceIndex, targetPieceIndex);
-        
-        // 音の再生
-        Sound.PlaySound(moveType);
+        Move move = MoveData.FindMove(startSquare, targetSquare);
         
         // 移動先が有効かの判定
-        if (moveType == MoveType.Invalid)
+        if (move.Type == MoveType.Invalid)
         {
-            //無効な手の場合、ピースを元に戻す
+            // 無効な手の場合、ピースを元に戻す
             transform.position = originalPosition;
-            Board.ResetBoard();
+
+            // 選択状況の更新
+            if (selected) {
+                selected = false;
+                Board.UpdateBoard(Board.TargetSquare, Board.PreviousStartSquare, -1);
+            } else {
+                selected = true;
+            }
         } else {
-            // マスの色の更新
-            Board.UpdateBoard(targetPieceIndex, Piece.Target, false);
+            // マスの更新
+            selected = false;
+            Board.UpdateBoard(targetSquare, Board.StartSquare, -1);
 
             // 位置の更新
-            Board.UpdatePieces(PositionToPieceIndex(originalPosition), PositionToPieceIndex(targetPosition));
-            originalPosition = targetPosition;
+            Board.UpdatePieces(move);
+
+            // 音の再生
+            Sound.PlaySound(move.Type);
         }
 
         return;
@@ -72,7 +86,7 @@ public class Dragger : MonoBehaviour
         return new Vector3(file, rank, originalPosition.z);
     }
 
-    private int PositionToPieceIndex(Vector3 position) 
+    private int PositionToSquare(Vector3 position) 
     {
         // 中心座標からマスのインデックスを取得
         float file = position.x + 3.5f;

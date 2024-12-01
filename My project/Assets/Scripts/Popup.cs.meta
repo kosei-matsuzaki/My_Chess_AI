@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 774e1f38392cc5146862823078d5dece
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - whiteKnight: {fileID: 13644251, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - whiteBishop: {fileID: -1529590982, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - whiteRook: {fileID: -786417533, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - whiteQueen: {fileID: -661140467, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - blackKnight: {fileID: -1095061338, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - blackBishop: {fileID: 246338946, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - blackRook: {fileID: -36540471, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  - blackQueen: {fileID: 743728481, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

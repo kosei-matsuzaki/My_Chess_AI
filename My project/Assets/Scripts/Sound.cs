@@ -41,7 +41,7 @@ public static class Sound
     public static void PlaySound(int type) {
         switch (type) {
             case MoveType.Invalid:
-                PlayInvalidMoveSound();
+                // PlayInvalidMoveSound();
                 break;
             case MoveType.SelfMove:
                 PlaySelfMoveSound();
@@ -54,6 +54,12 @@ public static class Sound
                 break;
             case MoveType.Promote:
                 PlayPromoteSound();
+                break;
+            case MoveType.DoublePawn:
+                PlaySelfMoveSound();
+                break;
+            case MoveType.Enpassant:
+                PlayCaptureSound();
                 break;
             case MoveType.Check:
                 PlayCheckSound();
