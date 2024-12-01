@@ -7,6 +7,7 @@ public struct Move {
     public readonly int StartSquare;
     public readonly int TargetSquare;
     public readonly int TargetPiece;
+    public readonly int PromotePiece;
 
     public readonly int CacheEnPassantTargetSquare;
     public readonly bool CacheWhiteShortCastleAvailable;
@@ -16,11 +17,13 @@ public struct Move {
     
     public readonly int Type;
 
-    public Move(int startSquare, int targetSquare, int moveType, int targetPiece)
+    public Move(int startSquare, int targetSquare, int moveType, int targetPiece, int promote)
     {
         StartSquare = startSquare;
         TargetSquare = targetSquare;
         Type = moveType;
+        PromotePiece = promote;
+
         CacheEnPassantTargetSquare = Board.EnPassantTargetSquare;
         CacheWhiteShortCastleAvailable = Board.WhiteShortCastleAvailable;
         CacheWhiteLongCastleAvailable = Board.WhiteLongCastleAvailable;
@@ -69,14 +72,14 @@ public class MoveData {
         }
     }
 
-    static List<Move> moves;
+    public static List<Move> moves;
     public static List<Move> legalMoves;
 
     public static Move FindMove(int startSquare, int targetSquare) 
     {
         int index = legalMoves.FindIndex(move => move.StartSquare == startSquare && move.TargetSquare == targetSquare);
         if (index == -1) {
-            return new Move(0, 0, MoveType.Invalid, Piece.None);
+            return new Move(0, 0, MoveType.Invalid, Piece.None, Piece.None);
         }
         return legalMoves[index];
     }
@@ -141,10 +144,10 @@ public class MoveData {
 
                 // 相手の駒があった場合はcaptureするためその方向の探索終了
                 if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor())) {
-                    moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None));
                     break;
                 }
-                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None));
             }
         }
     }
@@ -165,9 +168,9 @@ public class MoveData {
             
             // 相手の駒はcapture
             if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor())) {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None));
             } else {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None));
             }
         }
 
@@ -182,7 +185,7 @@ public class MoveData {
                     }
                     // 確認終了
                     if (i == 1) {
-                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None));
+                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None));
                     }
                 }
             }
@@ -195,7 +198,7 @@ public class MoveData {
                     }
                     // 確認終了
                     if (i == 2) {
-                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None));
+                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None));
                     }
                 }
             }
@@ -209,7 +212,7 @@ public class MoveData {
                     }
                     // 確認終了
                     if (i == 1) {
-                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None));
+                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None));
                     }
                 }
             }
@@ -222,7 +225,7 @@ public class MoveData {
                     }
                     // 確認終了
                     if (i == 2) {
-                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None));
+                        moves.Add(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None));
                     }
                 }
             }
@@ -230,7 +233,7 @@ public class MoveData {
     }
 
     static bool InvalidOffsetForKing(int startSquare, int targetSquare, int offset) {
-        return !Board.IsValidSquare(targetSquare) || 
+        return Board.IllegalSquare(targetSquare) || 
         (Board.File(startSquare) == 0 & LeftDirectionOffsets.Any(o => o == offset)) ||
         (Board.File(startSquare) == 7 & RightDirectionOffsets.Any(o => o == offset));
     }
@@ -255,14 +258,14 @@ public class MoveData {
 
             // 相手の駒はキャプチャ
             if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor())) {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None));
             } else {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None));
             }
         }
     }
     static bool InvalidOffsetForKnight(int startSquare, int targetSquare, int offset) {
-        return !Board.IsValidSquare(targetSquare) || 
+        return Board.IllegalSquare(targetSquare) || 
         (Board.File(startSquare) == 0 & LeftKnightOffsets.Any(o => o == offset)) || 
         (Board.File(startSquare) == 1 & MostLeftKnightOffsets.Any(o => o == offset)) ||
         (Board.File(startSquare) == 6 & MostRightKnightOffsets.Any(o => o == offset)) ||
@@ -280,23 +283,26 @@ public class MoveData {
 
         int targetSquare = startSquare + 8 * direction;
         // 盤面外の場合はスキップ 
-        if (Board.IsValidSquare(targetSquare)) {
+        if (!Board.IllegalSquare(targetSquare)) {
             int pieceOnTargetSquare = Board.Square[targetSquare];
             if (pieceOnTargetSquare == Piece.None) {
                 // プロモーション
                 int edgeRank = Piece.IsColor(piece, Piece.White) ? 7 : 0;
                 if (Board.Rank(targetSquare) == edgeRank) {
-                    moves.Add(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Queen));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Bishop));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Rook));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Knight));
                 } else {
-                    moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None));
+                    moves.Add(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None));
                     // ダブルポーン
                     targetSquare = startSquare + 16 * direction;
                     // 盤面外の場合はスキップ 
-                    if (Board.IsValidSquare(targetSquare)) {
+                    if (!Board.IllegalSquare(targetSquare)) {
                         pieceOnTargetSquare = Board.Square[targetSquare];
                         int defaultRank = Piece.IsColor(piece, Piece.White) ? 1 : 6;
                         if (pieceOnTargetSquare == Piece.None & Board.Rank(startSquare) == defaultRank) {
-                            moves.Add(new Move(startSquare, targetSquare, MoveType.DoublePawn, Piece.None));
+                            moves.Add(new Move(startSquare, targetSquare, MoveType.DoublePawn, Piece.None, Piece.None));
                         }
                     }
                 }
@@ -312,15 +318,15 @@ public class MoveData {
             int pieceOnTargetSquare = Board.Square[targetSquare];
             if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor()))
             {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None));
             } else if (targetSquare == Board.EnPassantTargetSquare) {
-                moves.Add(new Move(startSquare, targetSquare, MoveType.Enpassant, Piece.None));
+                moves.Add(new Move(startSquare, targetSquare, MoveType.Enpassant, Piece.None, Piece.None));
             }
         }
     }
 
     static bool InvalidOffsetForPawnCapture(int startSquare, int targetSquare, int offset) {
-        return !Board.IsValidSquare(targetSquare) || 
+        return Board.IllegalSquare(targetSquare) || 
         (Piece.IsColor(Board.ColorToMove, Piece.White) & offset < 0) ||  
         (Piece.IsColor(Board.ColorToMove, Piece.Black) & offset > 0) || 
         (Board.File(startSquare) == 0 & LeftPawnCaptureOffsets.Any(o => o == offset)) ||

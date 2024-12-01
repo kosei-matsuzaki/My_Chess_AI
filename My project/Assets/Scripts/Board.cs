@@ -86,7 +86,8 @@ public static class Board
         int startSquare = move.StartSquare;
         int targetSquare = move.TargetSquare;
         int targetPiece = move.TargetPiece;
-        
+        int promotePiece = move.PromotePiece;
+
         // アンパサン
         if (EnPassantTargetSquare != -1) {
             EnPassantTargetSquare = -1;
@@ -106,7 +107,7 @@ public static class Board
         }
         // プロモーション
         else if (type == MoveType.Promote) {
-            Square[targetSquare] = Piece.Queen | ColorToMove;
+            Square[targetSquare] = promotePiece | ColorToMove;
             Square[startSquare] = Piece.None;
         } 
         // キャスリング
@@ -255,8 +256,11 @@ public static class Board
         return rank * 8 + file;
     }
     
-    public static bool IsValidSquare(int square) {
-        return 0 <= square & square <= 63;
+    public static bool IllegalSquare(int square) {
+        if (0 > square || square > 63) {
+            return true;
+        }
+        return false;
     }
 
     public static int FindSquareByPiece(int piece) {
