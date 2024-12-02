@@ -70,7 +70,7 @@ public class ChessGame : MonoBehaviour
         {
             for (int rank = 0; rank < 8; rank++)
             {   
-                int square = Board.SquareIndex(rank, file);
+                int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
                 var position = new Vector2(-3.5f + file, -3.5f + rank); // マスの中央座標
 
@@ -86,19 +86,19 @@ public class ChessGame : MonoBehaviour
         Move move = MoveGenerator.FindMove(Board.StartSquare, square);
 
         if (move.Type != MoveType.Invalid) { // 移動候補地
-            if (Board.IsLightSquare(square)) {
+            if (BoardHelper.IsLightSquare(square)) {
                 return movableLightCol;
             } else {
                 return movableDarkCol;
             }
         } else if (isStartSquare || isTargetSquare) { // 選択ピース
-            if (Board.IsLightSquare(square)) {
+            if (BoardHelper.IsLightSquare(square)) {
                 return historyLightCol;
             } else {
                 return historyDarkCol;
             }
         } else {
-            if (Board.IsLightSquare(square)) {
+            if (BoardHelper.IsLightSquare(square)) {
                 return lightCol;
             } else {
                 return darkCol;

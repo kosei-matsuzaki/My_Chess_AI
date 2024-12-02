@@ -56,7 +56,7 @@ public static class Board
                 } else {
                     int pieceColor = char.IsUpper(symbol) ? Piece.White : Piece.Black;
                     int pieceType = pieceTypeFromSymbol[char.ToLower(symbol)];
-                    Square[SquareIndex(rank, file)] = pieceType | pieceColor;
+                    Square[BoardHelper.SquareIndex(rank, file)] = pieceType | pieceColor;
                     file ++;
                 }
             }
@@ -86,19 +86,10 @@ public static class Board
         }
 
         string enPassant = fen.Split(' ')[3];
-        file = 0; rank = 0;
-        foreach (char symbol in enPassant) {
-            if (symbol == '-') {
-                EnPassantTargetSquare = -1;
-                break;
-            } else {
-                if (char.IsDigit(symbol)) {
-                    file = (int) char.GetNumericValue(symbol) - 1;
-                } else {
-                    rank = rankFromSymbol[char.ToLower(symbol)];
-                }
-            }
-            EnPassantTargetSquare = rank * 8 + file;
+        if (enPassant == "-") {
+            EnPassantTargetSquare = -1;
+        } else {
+            EnPassantTargetSquare = BoardHelper.FromStringToSquareIndex(enPassant);
         }
 
     }
@@ -155,7 +146,7 @@ public static class Board
         else if (type == MoveType.Castle) {
             Square[targetSquare] = Square[startSquare];
             Square[startSquare] = Piece.None;
-            if (File(targetSquare) == 6) { 
+            if (BoardHelper.File(targetSquare) == 6) { 
                 // short castle
                 Square[targetSquare + 1] = Piece.None;
                 Square[targetSquare - 1] = Piece.Rook | ColorToMove;
@@ -177,15 +168,15 @@ public static class Board
         else if (type == MoveType.Capture) {
             if (Piece.IsType(targetPiece, Piece.Rook)) {
                 if (Piece.IsColor(ColorToMove, Piece.White)) {
-                    if (File(targetSquare) == 7 & BlackKingSideCastleAvailable) {
+                    if (BoardHelper.File(targetSquare) == 7 & BlackKingSideCastleAvailable) {
                         BlackKingSideCastleAvailable = false;
-                    } else if (File(targetSquare) == 0 & BlackQueenSideCastleAvailable) {
+                    } else if (BoardHelper.File(targetSquare) == 0 & BlackQueenSideCastleAvailable) {
                         BlackQueenSideCastleAvailable = false;
                     }
                 } else {
-                    if (File(targetSquare) == 7 & WhiteKingSideCastleAvailable) {
+                    if (BoardHelper.File(targetSquare) == 7 & WhiteKingSideCastleAvailable) {
                         WhiteKingSideCastleAvailable = false;
-                    } else if (File(targetSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                    } else if (BoardHelper.File(targetSquare) == 0 & WhiteQueenSideCastleAvailable) {
                         WhiteQueenSideCastleAvailable = false;
                     }
                 }
@@ -206,15 +197,15 @@ public static class Board
                 }
             } else if (Piece.IsType(Square[startSquare], Piece.Rook)) {
                 if (Piece.IsColor(ColorToMove, Piece.White)) {
-                    if (File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
+                    if (BoardHelper.File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
                         WhiteKingSideCastleAvailable = false;
-                    } else if (File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                    } else if (BoardHelper.File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
                         WhiteQueenSideCastleAvailable = false;
                     }
                 } else {
-                    if (File(startSquare) == 7 & BlackKingSideCastleAvailable) {
+                    if (BoardHelper.File(startSquare) == 7 & BlackKingSideCastleAvailable) {
                         BlackKingSideCastleAvailable = false;
-                    } else if (File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
+                    } else if (BoardHelper.File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
                         BlackQueenSideCastleAvailable = false;
                     }
                 }
@@ -239,7 +230,7 @@ public static class Board
         if (type == MoveType.Enpassant) {
             int direction = Piece.IsColor(ColorToMove, Piece.White) ? -1 : 1;
             Square[startSquare] = Square[targetSquare];
-            Square[targetSquare + 8 * direction] = Piece.Pawn | OpponentColor();
+            Square[targetSquare + 8 * direction] = Piece.Pawn | BoardHelper.OpponentColor();
             Square[targetSquare] = targetPiece;
         }
         // プロモーション
@@ -255,7 +246,7 @@ public static class Board
         else if (type == MoveType.Castle) {
             Square[startSquare] = Square[targetSquare];
             Square[targetSquare] = targetPiece;
-            if (File(targetSquare) == 6) {
+            if (BoardHelper.File(targetSquare) == 6) {
                 // short castle
                 Square[targetSquare + 1] = Piece.Rook | ColorToMove;
                 Square[targetSquare - 1] = Piece.None;
@@ -277,12 +268,15 @@ public static class Board
         BlackKingSideCastleAvailable = move.CacheBlackKingSideCastleAvailable;
     }
 
+}
+
+public static class BoardHelper {
     public static int FriendlyColor() {
-        return ColorToMove;
+        return Board.ColorToMove;
     }
 
     public static int OpponentColor() {
-        return ColorToMove == Piece.White ? Piece.Black : Piece.White;
+        return Board.ColorToMove == Piece.White ? Piece.Black : Piece.White;
     }
 
     public static int OppositeColor(int color) {
@@ -306,13 +300,38 @@ public static class Board
     }
     
     public static bool IllegalSquare(int square) {
-        if (0 > square || square > 63) {
-            return true;
-        }
-        return false;
+        return 0 > square || square > 63;
     }
 
     public static int FindSquareByPiece(int piece) {
-        return Array.FindIndex(Square, p => p == piece);
+        return Array.FindIndex(Board.Square, p => p == piece);
+    }
+
+    public static readonly Dictionary<char, int> fileFromSymbol = new Dictionary<char, int> () {
+        ['a'] = 0, ['b'] = 1, ['c'] = 2,
+        ['d'] = 3, ['e'] = 4, ['f'] = 5, ['g'] = 6, ['h'] = 7
+    };
+
+    public static readonly Dictionary<int, char> symbolFromFile = new Dictionary<int, char> () {
+        [0] = 'a', [1] = 'b', [2] = 'c',
+        [3] = 'd', [4] = 'e', [5] = 'f', [6] = 'g', [7] = 'h'
+    };
+
+    public static int FromStringToSquareIndex(string square) {
+        int file = 0, rank = 0;
+        foreach (char symbol in square) {
+            if (char.IsDigit(symbol)) {
+                rank = (int) char.GetNumericValue(symbol) - 1;
+            } else {
+                file = fileFromSymbol[char.ToLower(symbol)];
+            }
+        }
+        return rank * 8 + file;
+    }
+
+    public static string FromSquareIndexToString(int square) {
+        char fileSymbol = symbolFromFile[File(square)];
+        string rankSymbol = (Rank(square) + 1).ToString();
+        return fileSymbol + rankSymbol;
     }
 }

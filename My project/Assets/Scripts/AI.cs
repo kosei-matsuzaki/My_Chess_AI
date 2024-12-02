@@ -7,6 +7,8 @@ using System.Diagnostics;
 public class AI : MonoBehaviour
 {   
     public float gameSpeed = 0.3f;
+    public int testDepth = 4;
+    public bool displayLog = false;
     void Start()
     {   
         // StartCoroutine(MakeMove());
@@ -15,7 +17,6 @@ public class AI : MonoBehaviour
 
     IEnumerator MakeMove()
     {   
-        yield return new WaitForSeconds(3);
         while(true) {
             int randomIndex = Random.Range(0, MoveGenerator.moves.Count);
             Move move = MoveGenerator.moves[randomIndex];
@@ -32,7 +33,7 @@ public class AI : MonoBehaviour
     IEnumerator MakeMoveTest()
     {   
         yield return new WaitForSeconds(3);
-        for (int depth = 1; depth < 5; depth++) {
+        for (int depth = 1; depth < testDepth + 1; depth++) {
             Stopwatch stopwatch = Stopwatch.StartNew();
             int moveCount = MoveGenerationTest(depth);
             stopwatch.Stop();
@@ -51,8 +52,14 @@ public class AI : MonoBehaviour
 
         foreach (Move move in moves) {
             Board.MakeMove(move);
-            numPositions += MoveGenerationTest(depth - 1);
+            int count = MoveGenerationTest(depth - 1);
             Board.UnmakeMove(move);
+
+            if (depth == testDepth && displayLog) {
+                UnityEngine.Debug.Log(BoardHelper.FromSquareIndexToString(move.StartSquare) + BoardHelper.FromSquareIndexToString(move.TargetSquare) + ": " + count);
+            }
+
+            numPositions += count;
         }
         return numPositions;
     }
