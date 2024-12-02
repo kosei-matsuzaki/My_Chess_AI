@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System;
 
 public class ChessGame : MonoBehaviour
-{
+{   
+    //public string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    //public string fen = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w KQkq - 0 1";
+    public string fen = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
     public Color lightCol = Color.white;
     public Color darkCol = Color.black;
     public Color movableLightCol = Color.red;
@@ -35,6 +38,7 @@ public class ChessGame : MonoBehaviour
         Sound.CheckSoundCallback += PlayCheckSound;
         Sound.CheckmateSoundCallback += PlayCheckmateSound;
 
+        Board.Initialize(fen);
         RenderBoard();
         RenderPieces();
 
