@@ -182,7 +182,6 @@ public class OpponentData {
             // 攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
             attackingSquares.Add(targetSquare);
-            UnityEngine.Debug.Log(targetSquare);
 
             // チェック状態ならチェックピースの更新をする
             if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) & Piece.IsType(pieceOnTargetSquare, Piece.King)) {
