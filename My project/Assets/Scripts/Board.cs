@@ -7,34 +7,31 @@ public static class Board
 {
     public static int[] Square;
     public const string startFEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-
-    public static int ColorToMove;
+    //public const string startFEN = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w KQkq - 0 1";
+    public const string testFEN = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
+    public static int ColorToMove = Piece.White;
 
     public static event Action PieceUpdateCallback;
     public static event Action BoardUpdateCallback;
 
-    public static int PreviousStartSquare;
-    public static int StartSquare;
-    public static int TargetSquare;
+    public static int PreviousStartSquare = -1;
+    public static int StartSquare = -1;
+    public static int TargetSquare = -1;
 
 
     public static int EnPassantTargetSquare = -1;
-    public static bool WhiteLongCastleAvailable = true;
-    public static bool WhiteShortCastleAvailable = true;
-    public static bool BlackShortCastleAvailable = true;
-    public static bool BlackLongCastleAvailable = true;
+    public static bool WhiteQueenSideCastleAvailable = false;
+    public static bool WhiteKingSideCastleAvailable = false;
+    
+    public static bool BlackQueenSideCastleAvailable = false;
+    public static bool BlackKingSideCastleAvailable = false;
 
     static Board()
     {
         Square = new int[64];
 
-        ColorToMove = Piece.White;
-        PreviousStartSquare = -1;
-        StartSquare = -1;
-        TargetSquare = -1;
-
-        InitializePiecesFromFen(startFEN);
-        MoveData.GenerateLegalMoves();
+        InitializePiecesFromFen(testFEN);
+        MoveGenerator.GenerateMoves();
     }
 
     public static void InitializePiecesFromFen (string fen) {
@@ -42,10 +39,13 @@ public static class Board
             ['k'] = Piece.King, ['p'] = Piece.Pawn, ['n'] = Piece.Knight,
             ['b'] = Piece.Bishop, ['r'] = Piece.Rook, ['q'] = Piece.Queen
         }; 
+        var rankFromSymbol = new Dictionary<char, int> () {
+            ['a'] = 0, ['b'] = 1, ['c'] = 2,
+            ['d'] = 3, ['e'] = 4, ['f'] = 5, ['g'] = 6, ['h'] = 7
+        };
 
         string fenBoard = fen.Split(' ')[0];
         int file = 0, rank = 7;
-
         foreach (char symbol in fenBoard) {
             if (symbol == '/') {
                 file = 0;
@@ -61,6 +61,46 @@ public static class Board
                 }
             }
         }
+
+        string colorToMove = fen.Split(' ')[1];
+        ColorToMove = colorToMove == "w" ? Piece.White : Piece.Black;
+
+        string castling = fen.Split(' ')[2];
+        foreach (char symbol in castling) {
+            switch(symbol) {
+                case 'K':
+                    WhiteKingSideCastleAvailable = true;
+                    break;
+                case 'Q':
+                    WhiteQueenSideCastleAvailable = true;
+                    break;
+                case 'k':
+                    BlackKingSideCastleAvailable = true;
+                    break;
+                case 'q':
+                    BlackQueenSideCastleAvailable = true;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        string enPassant = fen.Split(' ')[3];
+        file = 0; rank = 0;
+        foreach (char symbol in enPassant) {
+            if (symbol == '-') {
+                EnPassantTargetSquare = -1;
+                break;
+            } else {
+                if (char.IsDigit(symbol)) {
+                    file = (int) char.GetNumericValue(symbol) - 1;
+                } else {
+                    rank = rankFromSymbol[char.ToLower(symbol)];
+                }
+            }
+            EnPassantTargetSquare = rank * 8 + file;
+        }
+
     }
 
     public static void UpdateBoard(int target, int prevStart, int start) {
@@ -75,7 +115,7 @@ public static class Board
         MakeMove(move);
         
         // 候補手の更新
-        MoveData.GenerateLegalMoves();
+        MoveGenerator.GenerateMoves();
 
         // ボードの再描画
         PieceUpdateCallback.Invoke();
@@ -92,6 +132,7 @@ public static class Board
         if (EnPassantTargetSquare != -1) {
             EnPassantTargetSquare = -1;
         }
+        
         if (type == MoveType.Enpassant) {
             int direction = Piece.IsColor(ColorToMove, Piece.White) ? -1 : 1;
             Square[targetSquare + 8 * direction] = Piece.None;
@@ -106,10 +147,10 @@ public static class Board
             EnPassantTargetSquare = (startSquare + targetSquare) / 2;
         }
         // プロモーション
-        else if (type == MoveType.Promote) {
+        else if (type == MoveType.Promote || type == MoveType.CaptureAndPromote) {
             Square[targetSquare] = promotePiece | ColorToMove;
             Square[startSquare] = Piece.None;
-        } 
+        }
         // キャスリング
         else if (type == MoveType.Castle) {
             Square[targetSquare] = Square[startSquare];
@@ -120,32 +161,32 @@ public static class Board
                 Square[targetSquare - 1] = Piece.Rook | ColorToMove;
             } else { 
                 // long castle
-                Square[targetSquare - 1] = Piece.None;
+                Square[targetSquare - 2] = Piece.None;
                 Square[targetSquare + 1] = Piece.Rook | ColorToMove;
             }
 
             if (Piece.IsColor(ColorToMove, Piece.White)) {
-                WhiteLongCastleAvailable = false;
-                WhiteShortCastleAvailable = false;
+                WhiteQueenSideCastleAvailable = false;
+                WhiteKingSideCastleAvailable = false;
             } else {
-                BlackLongCastleAvailable = false;
-                BlackShortCastleAvailable = false;
+                BlackQueenSideCastleAvailable = false;
+                BlackKingSideCastleAvailable = false;
             }
         } 
         // キャプチャ
         else if (type == MoveType.Capture) {
             if (Piece.IsType(targetPiece, Piece.Rook)) {
                 if (Piece.IsColor(ColorToMove, Piece.White)) {
-                    if (File(targetSquare) == 7 & BlackShortCastleAvailable) {
-                        BlackShortCastleAvailable = false;
-                    } else if (File(targetSquare) == 0 & BlackLongCastleAvailable) {
-                        BlackLongCastleAvailable = false;
+                    if (File(targetSquare) == 7 & BlackKingSideCastleAvailable) {
+                        BlackKingSideCastleAvailable = false;
+                    } else if (File(targetSquare) == 0 & BlackQueenSideCastleAvailable) {
+                        BlackQueenSideCastleAvailable = false;
                     }
                 } else {
-                    if (File(targetSquare) == 7 & WhiteShortCastleAvailable) {
-                        WhiteShortCastleAvailable = false;
-                    } else if (File(targetSquare) == 0 & WhiteLongCastleAvailable) {
-                        WhiteLongCastleAvailable = false;
+                    if (File(targetSquare) == 7 & WhiteKingSideCastleAvailable) {
+                        WhiteKingSideCastleAvailable = false;
+                    } else if (File(targetSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                        WhiteQueenSideCastleAvailable = false;
                     }
                 }
             }
@@ -156,25 +197,25 @@ public static class Board
         else {
             // キャスリング解除
             if (Piece.IsType(Square[startSquare], Piece.King)) {
-                if (Piece.IsColor(ColorToMove, Piece.White) & (WhiteLongCastleAvailable || WhiteShortCastleAvailable)) {
-                    WhiteLongCastleAvailable = false;
-                    WhiteShortCastleAvailable = false;
-                } else if (Piece.IsColor(ColorToMove, Piece.Black) & (BlackLongCastleAvailable || BlackShortCastleAvailable)) {
-                    BlackLongCastleAvailable = false;
-                    BlackShortCastleAvailable = false;
+                if (Piece.IsColor(ColorToMove, Piece.White) & (WhiteQueenSideCastleAvailable || WhiteKingSideCastleAvailable)) {
+                    WhiteQueenSideCastleAvailable = false;
+                    WhiteKingSideCastleAvailable = false;
+                } else if (Piece.IsColor(ColorToMove, Piece.Black) & (BlackQueenSideCastleAvailable || BlackKingSideCastleAvailable)) {
+                    BlackQueenSideCastleAvailable = false;
+                    BlackKingSideCastleAvailable = false;
                 }
             } else if (Piece.IsType(Square[startSquare], Piece.Rook)) {
                 if (Piece.IsColor(ColorToMove, Piece.White)) {
-                    if (File(startSquare) == 7 & WhiteShortCastleAvailable) {
-                        WhiteShortCastleAvailable = false;
-                    } else if (File(startSquare) == 0 & WhiteLongCastleAvailable) {
-                        WhiteLongCastleAvailable = false;
+                    if (File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
+                        WhiteKingSideCastleAvailable = false;
+                    } else if (File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                        WhiteQueenSideCastleAvailable = false;
                     }
                 } else {
-                    if (File(startSquare) == 7 & BlackShortCastleAvailable) {
-                        BlackShortCastleAvailable = false;
-                    } else if (File(startSquare) == 0 & BlackLongCastleAvailable) {
-                        BlackLongCastleAvailable = false;
+                    if (File(startSquare) == 7 & BlackKingSideCastleAvailable) {
+                        BlackKingSideCastleAvailable = false;
+                    } else if (File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
+                        BlackQueenSideCastleAvailable = false;
                     }
                 }
             }
@@ -206,6 +247,10 @@ public static class Board
             Square[startSquare] = Piece.Pawn | ColorToMove;
             Square[targetSquare] = targetPiece;
         } 
+        else if (type == MoveType.CaptureAndPromote) {
+            Square[startSquare] = Piece.Pawn | ColorToMove;
+            Square[targetSquare] = targetPiece;
+        }
         // キャスリング
         else if (type == MoveType.Castle) {
             Square[startSquare] = Square[targetSquare];
@@ -216,7 +261,7 @@ public static class Board
                 Square[targetSquare - 1] = Piece.None;
             } else { 
                 // long castle
-                Square[targetSquare - 1] = Piece.Rook | ColorToMove;
+                Square[targetSquare - 2] = Piece.Rook | ColorToMove;
                 Square[targetSquare + 1] = Piece.None;
             }
         } 
@@ -226,18 +271,22 @@ public static class Board
             Square[targetSquare] = targetPiece;
         }
         EnPassantTargetSquare = move.CacheEnPassantTargetSquare;
-        WhiteLongCastleAvailable = move.CacheWhiteLongCastleAvailable;
-        WhiteShortCastleAvailable = move.CacheWhiteShortCastleAvailable;
-        BlackLongCastleAvailable = move.CacheBlackLongCastleAvailable;
-        BlackShortCastleAvailable = move.CacheBlackShortCastleAvailable;
+        WhiteQueenSideCastleAvailable = move.CacheWhiteQueenSideCastleAvailable;
+        WhiteKingSideCastleAvailable = move.CacheWhiteKingSideCastleAvailable;
+        BlackQueenSideCastleAvailable = move.CacheBlackQueenSideCastleAvailable;
+        BlackKingSideCastleAvailable = move.CacheBlackKingSideCastleAvailable;
     }
 
-    public static int FreindlyColor() {
+    public static int FriendlyColor() {
         return ColorToMove;
     }
 
     public static int OpponentColor() {
         return ColorToMove == Piece.White ? Piece.Black : Piece.White;
+    }
+
+    public static int OppositeColor(int color) {
+        return color == Piece.White ? Piece.Black : Piece.White;
     }
 
     public static bool IsLightSquare (int index) {

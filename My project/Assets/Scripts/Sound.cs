@@ -55,6 +55,9 @@ public static class Sound
             case MoveType.Promote:
                 PlayPromoteSound();
                 break;
+            case MoveType.CaptureAndPromote:
+                PlayCastleSound();
+                break;
             case MoveType.DoublePawn:
                 PlaySelfMoveSound();
                 break;

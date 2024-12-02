@@ -83,7 +83,7 @@ public class ChessGame : MonoBehaviour
         // マスの色の決定
         bool isStartSquare = square == Board.StartSquare || square == Board.PreviousStartSquare;
         bool isTargetSquare = square == Board.TargetSquare;
-        Move move = MoveData.FindMove(Board.StartSquare, square);
+        Move move = MoveGenerator.FindMove(Board.StartSquare, square);
 
         if (move.Type != MoveType.Invalid) { // 移動候補地
             if (Board.IsLightSquare(square)) {

@@ -39,7 +39,7 @@ public class MouseHandler : MonoBehaviour
         int startSquare = PositionToSquare(originalPosition);
         int targetSquare = PositionToSquare(targetPosition);
 
-        Move move = MoveData.FindMove(startSquare, targetSquare);
+        Move move = MoveGenerator.FindMove(startSquare, targetSquare);
         
         // 移動先が有効かの判定
         if (move.Type == MoveType.Invalid)

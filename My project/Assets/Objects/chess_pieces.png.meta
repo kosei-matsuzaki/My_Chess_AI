@@ -147,7 +147,7 @@ TextureImporter:
       name: White Queen
       rect:
         serializedVersion: 2
-        x: 435
+        x: 440
         y: 444
         width: 400
         height: 400
@@ -168,7 +168,7 @@ TextureImporter:
       name: White Bishop
       rect:
         serializedVersion: 2
-        x: 860
+        x: 865
         y: 444
         width: 400
         height: 400
@@ -210,7 +210,7 @@ TextureImporter:
       name: White Rook
       rect:
         serializedVersion: 2
-        x: 1710
+        x: 1720
         y: 444
         width: 400
         height: 400
@@ -231,8 +231,8 @@ TextureImporter:
       name: White Pawn
       rect:
         serializedVersion: 2
-        x: 2135
-        y: 444
+        x: 2145
+        y: 442
         width: 400
         height: 400
       alignment: 0
@@ -253,7 +253,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 10
-        y: 14
+        y: 12
         width: 400
         height: 400
       alignment: 0
@@ -273,7 +273,7 @@ TextureImporter:
       name: Black Queen
       rect:
         serializedVersion: 2
-        x: 435
+        x: 440
         y: 14
         width: 400
         height: 400
@@ -294,7 +294,7 @@ TextureImporter:
       name: Black Bishop
       rect:
         serializedVersion: 2
-        x: 860
+        x: 865
         y: 14
         width: 400
         height: 400
@@ -336,8 +336,8 @@ TextureImporter:
       name: Black Rook
       rect:
         serializedVersion: 2
-        x: 1710
-        y: 14
+        x: 1720
+        y: 13
         width: 400
         height: 400
       alignment: 0
@@ -357,7 +357,7 @@ TextureImporter:
       name: Black Pawn
       rect:
         serializedVersion: 2
-        x: 2135
+        x: 2145
         y: 14
         width: 400
         height: 400
