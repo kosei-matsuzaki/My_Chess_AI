@@ -14,6 +14,7 @@ public class PieceHandler : MonoBehaviour
     private void OnMouseDown()
     {   
         int square = Mouse.PositionToSquare(originalPosition);
+        
         // カーソルの位置にピースを合わせる
         transform.position = Mouse.GetMouseWorldPosition();
 

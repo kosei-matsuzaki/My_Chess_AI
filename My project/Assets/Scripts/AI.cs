@@ -3,7 +3,7 @@ using System.Collections;
 
 public class AI : MonoBehaviour
 {   
-    public float gameSpeed = 0.3f;
+    public float gameSpeed = 0.3f; // 処理速度
     void Start()
     {   
         StartCoroutine(MakeMove());

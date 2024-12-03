@@ -17,6 +17,7 @@ public class PieceRenderer: MonoBehaviour {
         Board.PieceUpdateCallback -= RenderPieces;
     }
 
+    // 駒の描画関数
     void RenderPieces()
     {      
         // 既存のピースを全削除
@@ -28,6 +29,7 @@ public class PieceRenderer: MonoBehaviour {
             pieces.Clear();
         }
 
+        // ピースオブジェクト新規作成
         for (int i = 0; i < Board.Square.Length; i++)
         {
             int piece = Board.Square[i];
@@ -43,7 +45,6 @@ public class PieceRenderer: MonoBehaviour {
 
     void DrawPiece(int piece, Vector2 position) 
     {
-        // 一つのピースの描画
         GameObject pieceObject = new GameObject("Piece:" + piece);
 
         // ピースの位置設定
@@ -68,9 +69,9 @@ public class PieceRenderer: MonoBehaviour {
         pieces.Add(pieceObject);
     }
 
+    // ピースの画像読み込み
     Sprite GetPieceSprite(int piece) 
     {
-        // ピースの画像読み込み
         switch (piece)
         {
             case Piece.White | Piece.Pawn: return whitePawn;

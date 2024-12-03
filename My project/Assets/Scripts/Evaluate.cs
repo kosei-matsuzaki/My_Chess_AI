@@ -11,7 +11,7 @@ public static class Evaluator {
 
         int evaluation = whiteEval - blackEval;
 
-        int perspective = Board.WhiteToMove ? 1 : -1;
+        int perspective = Board.IsWhiteToMove ? 1 : -1;
         return evaluation * perspective;
     }
 

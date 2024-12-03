@@ -1,5 +1,4 @@
 using UnityEngine;
-using System;
 using System.Collections.Generic;
 using System.Collections;
 using System.Diagnostics;
@@ -12,14 +11,22 @@ public class Test : MonoBehaviour
     public bool displayLog = false;
     void Start()
     {   
-        StartCoroutine(MakeMoveTest());
+        StartCoroutine(WaitAndExecute());
     }
 
-    IEnumerator MakeMoveTest()
-    {   
-        yield return new WaitForEndOfFrame();
-        Board.Initialize(testFen);
+    IEnumerator WaitAndExecute()
+    {
+        // 1秒待機
+        yield return new WaitForSeconds(1);
 
+        MakeMoveTest();
+    }
+
+    // テスト実行関数
+    void MakeMoveTest()
+    {   
+        Board.Initialize(testFen);
+        
         for (int depth = 1; depth < testDepth + 1; depth++) {
             Dictionary<string, int> dict = Stockfish(testFen, depth);
 
@@ -27,11 +34,13 @@ public class Test : MonoBehaviour
             int moveCount = MoveGenerationTest(depth, depth, dict);
             stopwatch.Stop();
 
+            // ログ出力
             if (moveCount == -1) UnityEngine.Debug.Log($"Failed | depth {depth}");
             else UnityEngine.Debug.Log($"Succeeded | depth: {depth} | count: {moveCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
         }
     }
 
+    // 特定のテストケース実行再帰関数
     int MoveGenerationTest(int depth, int testingDepth, Dictionary<string, int> dict) {
         if (depth == 0) {
             return 1;
@@ -46,9 +55,11 @@ public class Test : MonoBehaviour
             Board.UnmakeMove(move);
 
             if (depth == testingDepth) {
-                string startSquare = BoardHelper.FromSquareIndexToString(move.StartSquare, Piece.None);
-                string targetSquare = BoardHelper.FromSquareIndexToString(move.TargetSquare, move.PromotePiece);
+                string startSquare = FenUtility.FromSquareIndexToString(move.StartSquare, Piece.None);
+                string targetSquare = FenUtility.FromSquareIndexToString(move.TargetSquare, move.PromotePieceType);
                 string squareString =  startSquare + targetSquare;
+                
+                // 間違っていた場合は強制終了
                 if (!dict.TryGetValue(squareString, out int expectedCount) && expectedCount == count) {
                     if (displayLog) UnityEngine.Debug.Log($"Wrong: {squareString}: expected {expectedCount}, got {count}");
                     return -1;
@@ -60,12 +71,13 @@ public class Test : MonoBehaviour
         return numPositions;
     }
 
+    // Stockfishを実行し、手数データを取得する
     static Dictionary<string, int> Stockfish(string fen, int depth) {
         var process = new Process
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

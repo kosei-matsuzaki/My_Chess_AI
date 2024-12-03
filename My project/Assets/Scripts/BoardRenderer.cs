@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 public class BoardRenderer: MonoBehaviour {
+    // 色定義
     public Color lightCol;
     public Color darkCol;
     public Color movableLightCol;
@@ -24,8 +25,10 @@ public class BoardRenderer: MonoBehaviour {
         Board.BoardUpdateCallback -= RenderBoard;
     }
     
+    // ボードの描画関数
     void RenderBoard()
     {   
+        // 既存のオブジェクトの削除
          if (board.Count != 0) {
             foreach (GameObject square in board)
             {
@@ -33,45 +36,52 @@ public class BoardRenderer: MonoBehaviour {
             }
             board.Clear();
         }
-        // ボードの描画
+
+        // オブジェクト新規作成
         for (int file = 0; file < 8; file++)
         {
             for (int rank = 0; rank < 8; rank++)
             {   
                 int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
-                var position = new Vector2(-3.5f + file, -3.5f + rank); // マスの中央座標
+                var position = new Vector2(-3.5f + file, -3.5f + rank);
 
                 DrawSquare(squareColor, position);
             }
         }
     }
 
+    // マスの色の決定
     Color SquareColor(int square) {
-        // マスの色の決定
         bool isStartSquare = square == Board.StartSquare || square == Board.PreviousStartSquare;
         bool isTargetSquare = square == Board.TargetSquare;
         Move move = MoveGenerator.FindMove(Board.StartSquare, square);
 
-        if (highlightSquares.Any(s => s == square)) { // ハイライトのマス
+        // ハイライトのマス
+        if (highlightSquares.Any(s => s == square)) {
             if (BoardHelper.IsLightSquare(square)) {
                 return highlightLightCol;
             } else {
                 return highlightDarkCol;
             }
-        } else if (move.Type != MoveType.Invalid) { // 移動候補地
+        } 
+        // 移動候補地
+        else if (move.Type != MoveType.Invalid) {
             if (BoardHelper.IsLightSquare(square)) {
                 return movableLightCol;
             } else {
                 return movableDarkCol;
             }
-        } else if (isStartSquare || isTargetSquare) { // 選択ピース
+        } 
+        // 選択ピース
+        else if (isStartSquare || isTargetSquare) { 
             if (BoardHelper.IsLightSquare(square)) {
                 return historyLightCol;
             } else {
                 return historyDarkCol;
             }
-        } else {
+        } 
+        else {
             if (BoardHelper.IsLightSquare(square)) {
                 return lightCol;
             } else {
@@ -81,8 +91,7 @@ public class BoardRenderer: MonoBehaviour {
     }
 
     void DrawSquare(Color color, Vector2 position)
-    {
-        // マス一つの描画
+    {   
         GameObject square = Instantiate(squarePrefab, position, Quaternion.identity);
         square.transform.parent = transform;
         square.layer = LayerMask.NameToLayer("Board");
@@ -93,9 +102,6 @@ public class BoardRenderer: MonoBehaviour {
             spriteRenderer.color = color;
         }
 
-        // マウス処理
-        square.AddComponent<BoxCollider2D>();
-
         board.Add(square);
     }
 
@@ -104,7 +110,9 @@ public class BoardRenderer: MonoBehaviour {
     private List<GameObject> arrowHeads = new List<GameObject> ();
     private List<int> highlightSquares = new List<int> ();
 
+    // 右クリックによる矢印・ハイライトの描画
     private void Update() {
+        // 右クリックしたら描画削除
         if (Input.GetMouseButtonDown(0)) {
             foreach (GameObject arrow in arrows)
             {
@@ -125,15 +133,17 @@ public class BoardRenderer: MonoBehaviour {
         {
             startMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMouseWorldPosition(), -2f);
         }
+        // 右クリック解除
         if (Input.GetMouseButtonUp(1))
         {   
             Vector3 endMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMouseWorldPosition(), -2f);
             int startSquare = Mouse.PositionToSquare(startMousePosition);
             int endSquare = Mouse.PositionToSquare(endMousePosition);
+            // 盤面外の場合は矢印を作らない
             if (BoardHelper.IllegalSquare(endSquare)) {
-                // 盤面外の場合は矢印を作らない
-            } else if (startSquare == endSquare) {
-                // マスのクリックの場合はマスの色の変更
+            } 
+            // マスのクリックの場合はマスの色の変更
+            else if (startSquare == endSquare) {
                 int index;
                 if ((index = highlightSquares.FindIndex(s => s == startSquare)) != -1) {
                     highlightSquares.RemoveAt(index);
@@ -141,8 +151,9 @@ public class BoardRenderer: MonoBehaviour {
                     highlightSquares.Add(startSquare);
                 }
                 RenderBoard();
-            } else {
-                // 矢印の生成
+            } 
+            // 矢印の生成
+            else {
                 CreateArrow(startMousePosition, endMousePosition);
             }
         }

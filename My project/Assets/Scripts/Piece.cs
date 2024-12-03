@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Collections;
+
 public static class Piece {
     public const int None = 0;
     public const int King = 1;
@@ -28,7 +31,35 @@ public static class Piece {
         return (piece & TypeCheck) == comparePiece;
     }
 
+    public static bool IsWhite(int piece) {
+        return (piece & ColorCheck) == White;
+    }
+
     public static bool IsSlidingPiece(int piece) {
         return IsType(piece, Bishop) || IsType(piece, Queen) || IsType(piece, Rook);
+    }
+}
+public class PieceList : IEnumerable<int>
+{
+    private List<int> SquareIndices { get; } = new List<int>();
+
+    public void AddPieceAtSquare(int square)
+    {
+        SquareIndices.Add(square);
+    }
+
+    public void RemovePieceAtSquare(int square)
+    {
+        SquareIndices.Remove(square);
+    }
+
+    public IEnumerator<int> GetEnumerator()
+    {
+        return SquareIndices.GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
     }
 }

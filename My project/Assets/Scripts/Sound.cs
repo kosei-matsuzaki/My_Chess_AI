@@ -59,7 +59,8 @@ public class Sound: MonoBehaviour {
 }
 
 public static class SoundHelper
-{
+{   
+    // 音声コールバック変数
     public static event Action InvalidMoveSoundCallback;
     public static event Action SelfMoveSoundCallback;
     public static event Action CaptureSoundCallback;

@@ -1,10 +1,10 @@
 using UnityEngine;
 
 public class Mouse
-{
+{   
+    // カーソル座標の取得
     public static Vector3 GetMouseWorldPosition()
     {
-        // カーソル座標の取得
         Vector3 mousePos = Input.mousePosition;
 
         Vector3 dummy = new Vector3();
@@ -13,18 +13,18 @@ public class Mouse
         return Camera.main.ScreenToWorldPoint(mousePos);
     }
 
+    // マウスに最も近いマスの中心座標を取得
     public static Vector3 GetNearestSquarePosition(Vector3 worldPosition, float z)
     {
-        // マウスに最も近いマスの中心座標を取得
         float file = Mathf.Floor(worldPosition.x) + 0.5f;
         float rank = Mathf.Floor(worldPosition.y) + 0.5f;
 
         return new Vector3(file, rank, z);
     }
 
+    // 中心座標からマスのインデックスを取得
     public static int PositionToSquare(Vector3 position) 
     {
-        // 中心座標からマスのインデックスを取得
         float file = position.x + 3.5f;
         float rank = position.y + 3.5f;
 
