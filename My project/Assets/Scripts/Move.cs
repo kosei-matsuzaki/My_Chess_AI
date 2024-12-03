@@ -179,7 +179,7 @@ public class MoveGenerator {
     public static List<Move> GenerateMoves () {
         moves = new List<Move> ();
         OpponentAttack opponentAttack = OpponentData.ResolveOpponentAttack();
-
+        
         // 手番側の移動可能の全パターン探索
         for (int startSquare = 0; startSquare < 64; startSquare ++) {
             int piece = Board.Square[startSquare];
@@ -195,6 +195,7 @@ public class MoveGenerator {
                 }
             }
         }
+        
         return moves;
     }
 
@@ -250,7 +251,7 @@ public class MoveGenerator {
         if (opponentAttack.AttackingSquares.Any(s => s == startSquare)) {
             return;
         }
-        else if (Piece.IsColor(Board.ColorToMove, Piece.White)) {
+        else if (Board.WhiteToMove) {
             // Short castle
             if (Board.WhiteKingSideCastleAvailable) {
                 for (int i = 0; i < 2; i++) {
@@ -496,7 +497,7 @@ public class MoveGeneratorOld {
         }
 
         // キャスリング
-        if (Piece.IsColor(Board.ColorToMove, Piece.White)) {
+        if (Board.WhiteToMove) {
             // Short castle
             if (Board.WhiteKingSideCastleAvailable) {
                 for (int i = 0; i < 2; i++) {

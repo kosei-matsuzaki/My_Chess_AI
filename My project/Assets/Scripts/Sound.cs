@@ -1,6 +1,64 @@
 using System;
+using UnityEngine;
 
-public static class Sound
+public class Sound: MonoBehaviour {
+    private AudioSource audioSource;
+    public AudioClip invalidMoveSound, selfMoveSound, captureSound, castleSound, promoteSound, checkSound, checkmateSound;
+
+    void Start() {
+        SoundHelper.InvalidMoveSoundCallback += PlayInvalidMoveSound;
+        SoundHelper.SelfMoveSoundCallback += PlaySelfMoveSound;
+        SoundHelper.CaptureSoundCallback += PlayCaptureSound;
+        SoundHelper.CastleSoundCallback += PlayCastleSound;
+        SoundHelper.PromoteSoundCallback += PlayPromoteSound;
+        SoundHelper.CheckSoundCallback += PlayCheckSound;
+        SoundHelper.CheckmateSoundCallback += PlayCheckmateSound;
+
+        audioSource = GetComponent<AudioSource>();
+    }
+
+    void OnDestroy() {
+        SoundHelper.InvalidMoveSoundCallback -= PlayInvalidMoveSound;
+        SoundHelper.SelfMoveSoundCallback -= PlaySelfMoveSound;
+        SoundHelper.CaptureSoundCallback -= PlayCaptureSound;
+        SoundHelper.CastleSoundCallback -= PlayCastleSound;
+        SoundHelper.PromoteSoundCallback -= PlayPromoteSound;
+        SoundHelper.CheckSoundCallback -= PlayCheckSound;
+        SoundHelper.CheckmateSoundCallback -= PlayCheckmateSound;
+    }
+
+    void PlayInvalidMoveSound() {
+        audioSource.PlayOneShot(invalidMoveSound);
+    }
+
+    void PlaySelfMoveSound() {
+        audioSource.PlayOneShot(selfMoveSound);
+    }
+
+    void PlayCaptureSound() {
+        audioSource.PlayOneShot(captureSound);
+    }
+
+    void PlayCastleSound() {
+        audioSource.PlayOneShot(castleSound);
+    }
+
+    void PlayPromoteSound() {
+        audioSource.PlayOneShot(promoteSound);
+    }
+
+    void PlayCheckSound() {
+        audioSource.PlayOneShot(checkSound);
+    }
+
+    void PlayCheckmateSound() {
+        audioSource.PlayOneShot(checkmateSound);
+    }
+
+
+}
+
+public static class SoundHelper
 {
     public static event Action InvalidMoveSoundCallback;
     public static event Action SelfMoveSoundCallback;
@@ -56,7 +114,7 @@ public static class Sound
                 PlayPromoteSound();
                 break;
             case MoveType.CaptureAndPromote:
-                PlayCastleSound();
+                PlayCaptureSound();
                 break;
             case MoveType.DoublePawn:
                 PlaySelfMoveSound();
@@ -73,3 +131,4 @@ public static class Sound
         }
     }
 }
+

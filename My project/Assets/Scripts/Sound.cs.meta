@@ -3,7 +3,14 @@ guid: 68b606343446e134592ebe3f7ea36b6a
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - invalidMoveSound: {instanceID: 0}
+  - selfMoveSound: {fileID: 8300000, guid: 4192c20e364c87e4896a63770fa2b21a, type: 3}
+  - captureSound: {fileID: 8300000, guid: 6bef753a0fc736148bedc63e3f181d3e, type: 3}
+  - castleSound: {fileID: 8300000, guid: 05e3c09496bd0d549b2e4ea20feef5f5, type: 3}
+  - promoteSound: {fileID: 8300000, guid: c9314707e9b3fd249a970135b705ae0b, type: 3}
+  - checkSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
+  - checkmateSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 

@@ -45,6 +45,7 @@ public class OpponentData {
                 }
             }
         }
+
         return new OpponentAttack(attackingSquares, checkingPiecesSquares, checkingLineSquares, pinningLineSquares, enpassantExceptionTargetSquare);
     }
 

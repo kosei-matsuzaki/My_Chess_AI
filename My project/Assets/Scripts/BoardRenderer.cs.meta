@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 783dcba9810ca0c4a997e598dbb41416
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - squarePrefab: {fileID: 7517566863071471010, guid: 915559bfe85f85b43b0bcb92f1e9d261, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
