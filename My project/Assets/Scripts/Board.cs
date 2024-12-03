@@ -2,12 +2,20 @@ using System.Collections.Generic;
 using System;
 
 public static class Board
-{
-    public static int[] Square;
-    public static int ColorToMove = Piece.White;
-    public static bool WhiteToMove = true;
+{   
     public const int WhiteIndex = 0;
     public const int BlackIndex = 1;
+    public static int[] Square;
+    public static List<int>[] Pawns;
+
+    public static List<int>[] Knights;
+    public static List<int>[] Bishops;
+    public static List<int>[] Queens;
+    public static List<int>[] Rooks;
+    public static List<int>[] Kings;
+
+    public static int ColorToMove = Piece.White;
+    public static bool WhiteToMove = true;
 
     public static event Action PieceUpdateCallback;
     public static event Action BoardUpdateCallback;
@@ -27,6 +35,12 @@ public static class Board
     static Board()
     {
         Square = new int[64];
+        Pawns = new List<int>[2];
+        Knights = new List<int>[2];
+        Bishops = new List<int>[2];
+        Queens = new List<int>[2];
+        Rooks = new List<int>[2];
+        Kings = new List<int>[2];
     }
 
     public static void Initialize(string fen) {
@@ -53,6 +67,7 @@ public static class Board
                     int pieceColor = char.IsUpper(symbol) ? Piece.White : Piece.Black;
                     int pieceType = BoardHelper.pieceTypeFromSymbol[char.ToLower(symbol)];
                     Square[BoardHelper.SquareIndex(rank, file)] = pieceType | pieceColor;
+                    BoardHelper.AddPiece(pieceType, BoardHelper.ColorIndexFromPiece(pieceColor), BoardHelper.SquareIndex(rank, file));
                     file ++;
                 }
             }
@@ -111,10 +126,16 @@ public static class Board
 
     public static void MakeMove(Move move) {
         int type = move.Type;
+        int updateIndex = move.IndexToUpdate;
+
         int startSquare = move.StartSquare;
+        int startPiece = Square[StartSquare];
         int targetSquare = move.TargetSquare;
         int targetPiece = move.TargetPiece;
         int promotePiece = move.PromotePiece;
+
+        int friendlyColorIndex = BoardHelper.ColorIndexFromPiece(BoardHelper.FriendlyColor());
+        int opponentColorIndex = BoardHelper.ColorIndexFromPiece(BoardHelper.OpponentColor());
 
         // アンパサン
         if (EnPassantTargetSquare != -1) {
@@ -124,31 +145,54 @@ public static class Board
         switch(type) {
             case MoveType.Enpassant:
                 int direction = WhiteToMove ? -1 : 1;
-                Square[targetSquare + 8 * direction] = Piece.None;
-                Square[targetSquare] = Square[startSquare];
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare + 8 * direction, Piece.None);
+                BoardHelper.UpdateSquare(targetSquare, startPiece);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.startPiece(startPiece, friendlyColorIndex, updateIndex, targetSquare);
+                BoardHelper.RemovePiece(targetPiece, opponentColorIndex, targetSquare + 8 * direction);
                 break;
             case MoveType.DoublePawn:
-                Square[targetSquare] = Square[startSquare];
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare, startPiece);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.startPiece(startPiece, friendlyColorIndex, updateIndex, targetSquare);
                 EnPassantTargetSquare = (startSquare + targetSquare) / 2;
                 break;
             case MoveType.Promote:
+                BoardHelper.UpdateSquare(targetSquare, promotePiece | ColorToMove);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.AddPiece(promotePiece, friendlyColorIndex, targetSquare);
+                BoardHelper.RemovePiece(Piece.Pawn, friendlyColorIndex, startSquare);
+                break;
             case MoveType.CaptureAndPromote:
-                Square[targetSquare] = promotePiece | ColorToMove;
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare, promotePiece | ColorToMove);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.AddPiece(promotePiece, friendlyColorIndex, targetSquare);
+                BoardHelper.RemovePiece(Piece.Pawn, friendlyColorIndex, startSquare);
+                BoardHelper.RemovePiece(targetPiece, opponentColorIndex, targetSquare);
                 break;
             case MoveType.Castle:
-                Square[targetSquare] = Square[startSquare];
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare, startPiece);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.startPiece(startPiece, friendlyColorIndex, updateIndex, targetSquare);
                 if (BoardHelper.File(targetSquare) == 6) { 
-                    // short castle
-                    Square[targetSquare + 1] = Piece.None;
-                    Square[targetSquare - 1] = Piece.Rook | ColorToMove;
+                    // King Side Castle
+                    BoardHelper.UpdateSquare(targetSquare + 1, Piece.None);
+                    BoardHelper.UpdateSquare(targetSquare - 1, Piece.Rook | ColorToMove);
+                    
+                    BoardHelper.RemovePiece(Piece.Rook, friendlyColorIndex, targetSquare + 1);
+                    BoardHelper.AddPiece(Piece.Rook, friendlyColorIndex, targetSquare - 1);
                 } else { 
-                    // long castle
-                    Square[targetSquare - 2] = Piece.None;
-                    Square[targetSquare + 1] = Piece.Rook | ColorToMove;
+                    // Queen Side castle
+                    BoardHelper.UpdateSquare(targetSquare - 2, Piece.None);
+                    BoardHelper.UpdateSquare(targetSquare + 1, Piece.Rook | ColorToMove);
+                    
+                    BoardHelper.RemovePiece(Piece.Rook, friendlyColorIndex, targetSquare - 2);
+                    BoardHelper.AddPiece(Piece.Rook, friendlyColorIndex, targetSquare + 1);
                 }
 
                 if (WhiteToMove) {
@@ -175,8 +219,11 @@ public static class Board
                         }
                     }
                 }
-                Square[targetSquare] = Square[startSquare];
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare, startPiece);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.startPiece(startPiece, friendlyColorIndex, updateIndex, targetSquare);
+                BoardHelper.RemovePiece(targetPiece, opponentColorIndex, targetSquare);
                 break;
             default:
                 // キャスリング解除
@@ -203,8 +250,10 @@ public static class Board
                         }
                     }
                 }
-                Square[targetSquare] = Square[startSquare];
-                Square[startSquare] = Piece.None;
+                BoardHelper.UpdateSquare(targetSquare, startPiece);
+                BoardHelper.UpdateSquare(startSquare, Piece.None);
+
+                BoardHelper.startPiece(startPiece, friendlyColorIndex, updateIndex, targetSquare);
                 break;
         }
 
@@ -217,7 +266,9 @@ public static class Board
         ColorToMove ^= Piece.White ^ Piece.Black;
 
         int type = move.Type;
+        
         int startSquare = move.StartSquare;
+        int startPiece = Square[StartSquare];
         int targetSquare = move.TargetSquare;
         int targetPiece = move.TargetPiece;
 
@@ -262,6 +313,88 @@ public static class Board
 }
 
 public static class BoardHelper {
+    public static void UpdateSquare(int square, int piece) {
+        Board.Square[square] = piece;
+    }
+
+    public static void AddPiece(int piece, int colorIndex, int squareToAdd) {
+        switch (Piece.Type(piece)) {
+            case Piece.Pawn:
+                Board.Pawns[colorIndex].Add(squareToAdd);
+                break;
+            case Piece.Bishop:
+                Board.Bishops[colorIndex].Add(squareToAdd);
+                break;
+            case Piece.Rook:
+                Board.Rooks[colorIndex].Add(squareToAdd);
+                break;
+            case Piece.Knight:
+                Board.Knights[colorIndex].Add(squareToAdd);
+                break;
+            case Piece.Queen:
+                Board.Queens[colorIndex].Add(squareToAdd);
+                break;
+            case Piece.King:
+                Board.Kings[colorIndex].Add(squareToAdd);
+                break;
+        }
+    }
+
+    public static void RemovePiece(int piece, int colorIndex, int squareToRemove) {
+        switch (Piece.Type(piece)) {
+            case Piece.Pawn:
+                Board.Pawns[colorIndex].Remove(squareToRemove);
+                break;
+            case Piece.Bishop:
+                Board.Bishops[colorIndex].Remove(squareToRemove);
+                break;
+            case Piece.Rook:
+                Board.Rooks[colorIndex].Remove(squareToRemove);
+                break;
+            case Piece.Knight:
+                Board.Knights[colorIndex].Remove(squareToRemove);
+                break;
+            case Piece.Queen:
+                Board.Queens[colorIndex].Remove(squareToRemove);
+                break;
+            case Piece.King:
+                Board.Kings[colorIndex].Remove(squareToRemove);
+                break;
+        }
+    }
+
+    public static void startPiece(int piece, int colorIndex, int index, int newSquare) {
+        switch (Piece.Type(piece)) {
+            case Piece.Pawn:
+                Board.Pawns[colorIndex][index] = newSquare;
+                break;
+            case Piece.Bishop:
+                Board.Bishops[colorIndex][index] = newSquare;
+                break;
+            case Piece.Rook:
+                Board.Rooks[colorIndex][index] = newSquare;
+                break;
+            case Piece.Knight:
+                Board.Knights[colorIndex][index] = newSquare;
+                break;
+            case Piece.Queen:
+                Board.Queens[colorIndex][index] = newSquare;
+                break;
+            case Piece.King:
+                Board.Kings[colorIndex][index] = newSquare;
+                break;
+        }
+    }
+
+    public static int ColorIndexFromPiece(int piece) {
+        if (Piece.IsColor(piece, Piece.White)) {
+            return Board.WhiteIndex;
+        } else if (Piece.IsColor(piece, Piece.Black)) {
+            return Board.BlackIndex;
+        }
+        return -1;
+    }
+
     public static int FriendlyColor() {
         return Board.ColorToMove;
     }

@@ -65,7 +65,7 @@ public class Test : MonoBehaviour
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "path/to/your/stockfish",
+                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

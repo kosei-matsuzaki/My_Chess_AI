@@ -30,20 +30,32 @@ public class OpponentData {
         checkingLineSquares = new HashSet<int> ();
         pinningLineSquares = new List<HashSet<int>> ();
         
+        int colorIndex = BoardHelper.ColorIndexFromPiece(BoardHelper.OpponentColor());
 
-        for (int startSquare = 0; startSquare < 64; startSquare ++) {
-            int piece = Board.Square[startSquare];
-            if (Piece.IsColor(piece, BoardHelper.OpponentColor())) {
-                if (Piece.IsSlidingPiece(piece)) {
-                    ResolveSlidingMoves(startSquare, piece);
-                } else if (Piece.IsType(piece, Piece.Pawn)) {
-                    ResolvePawnMoves(startSquare);
-                } else if (Piece.IsType(piece, Piece.King))  {
-                    ResolveKingMoves(startSquare);
-                } else if (Piece.IsType(piece, Piece.Knight))  {
-                    ResolveKnightMoves(startSquare);
-                }
-            }
+        // 手番側の移動可能の全パターン探索
+        // ポーン
+        foreach(int pawnSquare in Board.Pawns[colorIndex]) {
+            ResolvePawnMoves(pawnSquare, colorIndex);
+        }
+        // ルーク
+        foreach (int rookSquare in Board.Rooks[colorIndex]) {
+            ResolveSlidingMoves(rookSquare, Piece.Rook);
+        }
+        // ビショップ
+        foreach (int bishopSquare in Board.Bishops[colorIndex]) {
+            ResolveSlidingMoves(bishopSquare, Piece.Bishop);
+        }
+        // クイーン
+        foreach (int queenSquare in Board.Queens[colorIndex]) {
+            ResolveSlidingMoves(queenSquare, Piece.Queen);
+        }
+        // ナイト
+        foreach(int knightSquare in Board.Knights[colorIndex]) {
+            ResolveKnightMoves(knightSquare);
+        }
+        // キング
+        foreach(int kingSquare in Board.Kings[colorIndex]) {
+            ResolveKingMoves(kingSquare);
         }
 
         return new OpponentAttack(attackingSquares, checkingPiecesSquares, checkingLineSquares, pinningLineSquares, enpassantExceptionTargetSquare);
@@ -210,12 +222,12 @@ public class OpponentData {
         }
     }
 
-    static void ResolvePawnMoves(int startSquare) { 
-        foreach (int captureOffset in MoveData.PawnCaptureOffsets)
+    static void ResolvePawnMoves(int startSquare, int colorIndex) { 
+        foreach (int captureOffset in MoveData.PawnCaptureOffsets[colorIndex])
         {   
             // 不当なオフセットはスキップ
             int targetSquare = startSquare + captureOffset;
-            if (MoveData.InvalidOffsetForPawnCapture(startSquare, targetSquare, captureOffset, BoardHelper.OpponentColor())) continue;
+            if (MoveData.InvalidOffsetForPawnCapture(startSquare, targetSquare, captureOffset)) continue;
 
             //　攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
