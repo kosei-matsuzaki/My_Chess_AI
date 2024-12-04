@@ -184,11 +184,7 @@ public class OpponentData {
     }
 
     static void ResolveKnightMoves(int startSquare) {
-        foreach (int offset in MoveData.KnightOffsets) {        
-            // 盤面外の場合はスキップ   
-            int targetSquare = startSquare + offset;
-            if (MoveData.InvalidOffsetForKnight(startSquare, targetSquare, offset)) continue;
-
+        foreach (int targetSquare in MoveData.SquaresToSearchForKnight[startSquare]) {        
             // 攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
             attackingSquares.Add(targetSquare);
@@ -201,13 +197,7 @@ public class OpponentData {
     }
 
     static void ResolveKingMoves(int startSquare) {
-        for (int directionIndex = 0; directionIndex < 8; directionIndex++) {
-            // 盤面外の場合はスキップ
-            int targetSquare = startSquare + MoveData.DirectionOffsets[directionIndex];
-            if (MoveData.InvalidOffsetForKing(startSquare, targetSquare, MoveData.DirectionOffsets[directionIndex])) {
-                continue;
-            }
-            
+        foreach (int targetSquare in MoveData.SquaresToSearchForKing[startSquare]) {
             // 攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
             attackingSquares.Add(targetSquare);
@@ -221,12 +211,8 @@ public class OpponentData {
 
     static void ResolvePawnMoves(int startSquare) {
         int colorIndex = BoardHelper.ColorIndexFromColor(BoardHelper.OpponentColor());
-        foreach (int captureOffset in MoveData.PawnCaptureOffsets[colorIndex])
+        foreach (int targetSquare in MoveData.SquaresToSearchForPawnCapture[startSquare][colorIndex])
         {   
-            // 不当なオフセットはスキップ
-            int targetSquare = startSquare + captureOffset;
-            if (MoveData.InvalidOffsetForPawnCapture(startSquare, targetSquare, captureOffset)) continue;
-
             //　攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
             attackingSquares.Add(targetSquare);

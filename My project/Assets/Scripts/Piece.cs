@@ -41,10 +41,13 @@ public static class Piece {
 }
 public class PieceList : IEnumerable<int>
 {
-    private List<int> SquareIndices { get; } = new List<int>();
+    private List<int> SquareIndices;
+    public PieceList () {
+        SquareIndices = new List<int>();
+    }
 
     public void AddPieceAtSquare(int square)
-    {
+    { 
         SquareIndices.Add(square);
     }
 

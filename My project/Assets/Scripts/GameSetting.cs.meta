@@ -24,7 +24,7 @@ MonoImporter:
   - blackRook: {fileID: -36540471, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
   - blackQueen: {fileID: 743728481, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
   - blackKing: {fileID: -778142030, guid: 21742564d50ae0d48b4483d184d3369b, type: 3}
-  executionOrder: 0
+  executionOrder: 500
   icon: {instanceID: 0}
   userData: 
   assetBundleName: 

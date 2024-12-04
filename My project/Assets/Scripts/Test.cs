@@ -1,49 +1,63 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System.Collections;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-public class Test : MonoBehaviour
+public static class TestStatus {
+    public const int Timeout = -1;
+    public const int Failed = 0;
+    public const int Succeeded = 1;
+    public const int EndOfDepth = 2;
+}
+
+public struct TestInfo {
+    public int Status;
+    public string LastMove;
+    public KeyValuePair<int, int> CountForLog;
+    public int TotalCount;
+    public TestInfo(int status, int totalCount, KeyValuePair<int, int> countForLog, string lastMove) {
+        Status = status;
+        TotalCount = totalCount;
+        CountForLog = countForLog;
+        LastMove = lastMove;
+    }
+}
+
+public class Test
 {   
-    public string testFen = "";
-    public int testDepth = 3;
-    public bool displayLog = false;
-    void Start()
-    {   
-        StartCoroutine(WaitAndExecute());
-    }
-
-    IEnumerator WaitAndExecute()
-    {
-        // 1秒待機
-        yield return new WaitForSeconds(1);
-
-        MakeMoveTest();
-    }
-
+    // タイムアウトミリ時間
+    private static int timeoutMilliseconds = 60000; // 1min
+    
     // テスト実行関数
-    void MakeMoveTest()
+    public static void MoveCountTest(string fen, int depth)
     {   
-        Board.Initialize(testFen);
-        
-        for (int depth = 1; depth < testDepth + 1; depth++) {
-            Dictionary<string, int> dict = Stockfish(testFen, depth);
+        // ログ出力
+        UnityEngine.Debug.Log($"Test position: {fen}");
 
-            Stopwatch stopwatch = Stopwatch.StartNew();
-            int moveCount = MoveGenerationTest(depth, depth, dict);
-            stopwatch.Stop();
+        Dictionary<string, int> dict = Stockfish(fen, depth);
 
-            // ログ出力
-            if (moveCount == -1) UnityEngine.Debug.Log($"Failed | depth {depth}");
-            else UnityEngine.Debug.Log($"Succeeded | depth: {depth} | count: {moveCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        TestInfo info = CountMove(depth, depth, dict, stopwatch);
+        stopwatch.Stop();
+
+        // ログ出力
+        switch (info.Status) {
+            case TestStatus.Failed:
+                UnityEngine.Debug.LogWarning($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
+                break;
+            case TestStatus.Timeout:
+                UnityEngine.Debug.LogWarning($"Test Timeout | depth: {depth} | move: {info.LastMove}");
+                break;
+            case TestStatus.Succeeded:
+                UnityEngine.Debug.Log($"Test Succeeded | depth: {depth} | totalCount: {info.TotalCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
+                break;
         }
     }
 
     // 特定のテストケース実行再帰関数
-    int MoveGenerationTest(int depth, int testingDepth, Dictionary<string, int> dict) {
+    static TestInfo CountMove(int depth, int testingDepth, Dictionary<string, int> dict, Stopwatch stopwatch) {
         if (depth == 0) {
-            return 1;
+            return new TestInfo(TestStatus.EndOfDepth, 1, new KeyValuePair<int, int>(0, 0), "");
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
@@ -51,24 +65,27 @@ public class Test : MonoBehaviour
 
         foreach (Move move in moves) {
             Board.MakeMove(move);
-            int count = MoveGenerationTest(depth - 1, testingDepth, dict);
+            TestInfo i = CountMove(depth - 1, testingDepth, dict, stopwatch);
             Board.UnmakeMove(move);
 
             if (depth == testingDepth) {
-                string startSquare = FenUtility.FromSquareIndexToString(move.StartSquare, Piece.None);
-                string targetSquare = FenUtility.FromSquareIndexToString(move.TargetSquare, move.PromotePieceType);
-                string squareString =  startSquare + targetSquare;
+                string moveString = Utility.FromMoveToString(move);
                 
                 // 間違っていた場合は強制終了
-                if (!dict.TryGetValue(squareString, out int expectedCount) && expectedCount == count) {
-                    if (displayLog) UnityEngine.Debug.Log($"Wrong: {squareString}: expected {expectedCount}, got {count}");
-                    return -1;
+                if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.TotalCount) {
+                    return new TestInfo(TestStatus.Failed, numPositions, new KeyValuePair<int, int>(expectedCount, i.TotalCount), moveString);
+                }
+
+                // タイムアウトチェック
+                if (stopwatch.ElapsedMilliseconds > timeoutMilliseconds)
+                {
+                    return new TestInfo(TestStatus.Timeout, numPositions, new KeyValuePair<int, int>(0, 0), moveString); // タイムアウト時にエラーを示す値を返す
                 }
             }
 
-            numPositions += count;
+            numPositions += i.TotalCount;
         }
-        return numPositions;
+        return new TestInfo(TestStatus.Succeeded, numPositions, new KeyValuePair<int, int>(0, 0), "");
     }
 
     // Stockfishを実行し、手数データを取得する
@@ -84,7 +101,6 @@ public class Test : MonoBehaviour
                 CreateNoWindow = true
             }
         };
-        UnityEngine.Debug.Log("Stockfish");
         process.Start();
 
         // Stockfishにコマンドを送る

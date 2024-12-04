@@ -14,6 +14,7 @@ public static class Board
     // 手番
     public static int ColorToMove = Piece.White;
     public static bool IsWhiteToMove = true;
+    public static Move LastMove;
 
     // 描画のコールバック変数
     public static event Action PieceUpdateCallback;
@@ -100,6 +101,18 @@ public static class Board
         PieceUpdateCallback.Invoke();
     }
 
+    // 駒を動かし、ピースの再描画
+    public static void UnmakePieces(Move move) {
+        // 盤面の更新
+        UnmakeMove(move);
+        
+        // 候補手の更新
+        MoveGenerator.GenerateMoves();
+
+        // ボードの再描画
+        PieceUpdateCallback.Invoke();
+    }
+
     // 駒を動かす
     public static void MakeMove(Move move) {
         int startSquare = move.StartSquare;
@@ -121,7 +134,7 @@ public static class Board
 
                 // 相手のダブルポーンの削除
                 BoardHelper.UpdateSquare(targetSquare + 8 * direction, Piece.None);
-                PieceLists[pieceToCapture].RemovePieceAtSquare(targetSquare + 8 * direction);
+                PieceLists[Piece.Pawn | BoardHelper.OpponentColor()].RemovePieceAtSquare(targetSquare + 8 * direction);
 
                 // ポーンの移動元
                 BoardHelper.UpdateSquare(startSquare, Piece.None);
@@ -288,6 +301,7 @@ public static class Board
 
         // 手番の更新
         BoardHelper.ChangeColorToMove();
+        LastMove = move;
     }
 
     // 駒を戻す
@@ -379,6 +393,20 @@ public static class Board
                 }
                 break;
 
+            case MoveType.Capture: // 駒の復元 & キャプチャされた駒の復元
+
+                // 駒の移動先の削除
+                PieceLists[pieceToUnmake].RemovePieceAtSquare(targetSquare);
+
+                // キャプチャされた駒の復元
+                BoardHelper.UpdateSquare(targetSquare, pieceToRevive);
+                PieceLists[pieceToRevive].AddPieceAtSquare(targetSquare);
+
+                // 駒の移動元の復元
+                BoardHelper.UpdateSquare(startSquare, pieceToUnmake);
+                PieceLists[pieceToUnmake].AddPieceAtSquare(startSquare);
+                break;
+                
             default: // 駒の移動
 
                 // 駒の移動先の削除

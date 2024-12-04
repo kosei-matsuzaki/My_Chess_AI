@@ -29,7 +29,7 @@ public class BoardRenderer: MonoBehaviour {
     void RenderBoard()
     {   
         // 既存のオブジェクトの削除
-         if (board.Count != 0) {
+        if (board.Count != 0) {
             foreach (GameObject square in board)
             {
                 Destroy(square);
@@ -140,7 +140,7 @@ public class BoardRenderer: MonoBehaviour {
             int startSquare = Mouse.PositionToSquare(startMousePosition);
             int endSquare = Mouse.PositionToSquare(endMousePosition);
             // 盤面外の場合は矢印を作らない
-            if (BoardHelper.IllegalSquare(endSquare)) {
+            if (BoardHelper.IllegalSquare(startSquare)||BoardHelper.IllegalSquare(endSquare)) {
             } 
             // マスのクリックの場合はマスの色の変更
             else if (startSquare == endSquare) {
@@ -192,10 +192,10 @@ public class BoardRenderer: MonoBehaviour {
         Mesh mesh = new Mesh();
 
         // 矢印先端の三角形を設定
-        float arrowHeadSize = 0.06f; // 矢印先端のサイズ
+        float arrowHeadSize = 0.052f; // 矢印先端のサイズ
         Vector3 basePosition = endMousePosition - direction * arrowHeadSize;
-        Vector3 right = Quaternion.Euler(0, 0, 40) * -direction * arrowHeadSize * 7f;
-        Vector3 left = Quaternion.Euler(0, 0, -40) * -direction * arrowHeadSize * 7f;
+        Vector3 right = Quaternion.Euler(0, 0, 40) * -direction * arrowHeadSize * 7.5f;
+        Vector3 left = Quaternion.Euler(0, 0, -40) * -direction * arrowHeadSize * 7.5f;
 
         mesh.vertices = new Vector3[]
         {
