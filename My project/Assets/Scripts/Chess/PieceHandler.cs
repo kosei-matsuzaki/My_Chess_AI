@@ -19,7 +19,7 @@ public class PieceHandler : MonoBehaviour
         transform.position = Mouse.GetMouseWorldPosition();
 
         // 選択マスの更新
-        Board.UpdateBoard(Board.TargetSquare, Board.PreviousStartSquare, square);
+        Board.RenderBoard(Board.TargetSquare, Board.PreviousStartSquare, square);
     }
 
     private void OnMouseDrag()
@@ -44,17 +44,17 @@ public class PieceHandler : MonoBehaviour
             // 選択状況の更新
             if (selected) {
                 selected = false;
-                Board.UpdateBoard(Board.TargetSquare, Board.PreviousStartSquare, -1);
+                Board.RenderBoard(Board.TargetSquare, Board.PreviousStartSquare, -1);
             } else {
                 selected = true;
             }
         } else {
             // マスの更新
             selected = false;
-            Board.UpdateBoard(targetSquare, Board.StartSquare, -1);
+            Board.RenderBoard(targetSquare, Board.StartSquare, -1);
 
             // 位置の更新
-            Board.UpdatePieces(move);
+            Board.MakeMoveAndRenderPieces(move);
 
             // 音の再生
             SoundHelper.PlaySound(move.Type);

@@ -9,12 +9,12 @@ public class PieceRenderer: MonoBehaviour {
 
     void Start()
     {   
-        Board.PieceUpdateCallback += RenderPieces;
+        Board.RenderPieceCallback += RenderPieces;
     }
 
     private void OnDestroy()
     {
-        Board.PieceUpdateCallback -= RenderPieces;
+        Board.RenderPieceCallback -= RenderPieces;
     }
 
     // 駒の描画関数
@@ -38,7 +38,7 @@ public class PieceRenderer: MonoBehaviour {
             int file = i % 8;
             int rank = i / 8;
 
-            var position = new Vector2(-3.5f + file, -3.5f + rank); // マスの中央座標
+            var position = new Vector2(-3.5f + file + UIManager.boardTransform, -3.5f + rank); // マスの中央座標
             DrawPiece(piece, position);
         }
     }

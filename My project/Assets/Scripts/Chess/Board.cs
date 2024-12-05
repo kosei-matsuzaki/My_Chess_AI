@@ -1,24 +1,21 @@
 using System.Collections.Generic;
 using System;
+using UnityEngine;
 
 public static class Board
-{   
-    // オフセット用のインデックス
-    public const int WhiteIndex = 0;
-    public const int BlackIndex = 1;
-    
+{    
     // ボード・ピース管理配列
     public static int[] Square = new int[64];
     public static List<PieceList> PieceLists = new List<PieceList>();
+    
+    // ゲームの進行状況
+    public static int Status = GameStatus.InGame;
+    public static bool PlayerInCheck = false;
+    public static List<Move> MoveHistory = new List<Move> ();
 
     // 手番
     public static int ColorToMove = Piece.White;
     public static bool IsWhiteToMove = true;
-    public static Move LastMove;
-
-    // 描画のコールバック変数
-    public static event Action PieceUpdateCallback;
-    public static event Action BoardUpdateCallback;
 
     // 選択状況の記録変数
     public static int PreviousStartSquare = -1;
@@ -36,22 +33,59 @@ public static class Board
     public static bool BlackQueenSideCastleAvailable = false;
     public static bool BlackKingSideCastleAvailable = false;
 
+    // 相手の状況
+    public static HashSet<int> OpponentAttackingSquares;
+    public static HashSet<int> OpponentAttackingSquaresByPawns;
+    public static int OpponentCheckingPiecesCount;
+    public static HashSet<int> OpponentCheckRelatedSquares;
+    public static List<HashSet<int>> OpponentPinningSquaresLists;
+    public static int OpponentEnpassantExceptionTargetSquare;
+
+
+
+    // 初期化のコールバック変数
+    public static event Action InitCallback;
+
+    // 描画のコールバック変数
+    public static event Action RenderPieceCallback;
+    public static event Action RenderBoardCallback;
+
+    // ゲーム結果のコールバック変数
+    public static event Action ResultCallback;
+
+    // 初期化コールバック
+    public static void Reset() {
+        InitCallback.Invoke();
+    }
+
     // 初期化
     public static void Initialize(string fen) {
         // fenから変数等更新
         LoadPosition(fen);
 
+        // ゲームステータスの初期化
+        Status = GameStatus.InGame;
+
+        // 履歴の初期化
+        MoveHistory.Clear();
+
+        // その他変数の初期化
+        PreviousStartSquare = -1;
+        StartSquare = -1;
+        TargetSquare = -1;
+        PlayerInCheck = false;
+
         // 候補手の予測
         MoveGenerator.GenerateMoves();
 
-        // レンダリング
-        BoardUpdateCallback.Invoke();
-        PieceUpdateCallback.Invoke();
+        // 再描画
+        RenderAll();
     }
 
     public static void LoadPosition (string fen) {
         // ボード・ピース管理配列の初期化
         Square = new int[64];
+        PieceLists.Clear();
         for (int i = 0; i < 32; i++)
         {
             PieceLists.Add(new PieceList());
@@ -81,37 +115,86 @@ public static class Board
         EnPassantTargetSquare = posInfo.EnPassantTargetSquare;
     }
 
+    public static void ExportPosition () {
+        FenUtility.PostitionInfo position = new FenUtility.PostitionInfo(
+            Square,
+            IsWhiteToMove,
+            EnPassantTargetSquare,
+            WhiteKingSideCastleAvailable,
+            WhiteQueenSideCastleAvailable,
+            BlackKingSideCastleAvailable,
+            BlackQueenSideCastleAvailable
+        );
+        string fen = FenUtility.PositionToFen(position);
+
+        Debug.Log($"Exported FEN: {fen}");
+    }
+
+    // レンダリング
+    public static void RenderAll() {
+        RenderBoardCallback.Invoke();
+        RenderPieceCallback.Invoke();
+    }
+
     // ボードの再描画
-    public static void UpdateBoard(int target, int prevStart, int start) {
+    public static void RenderBoard(int target, int prevStart, int start) {
         TargetSquare = target;
         PreviousStartSquare = prevStart;
         StartSquare = start;
-        BoardUpdateCallback.Invoke();
+        RenderBoardCallback.Invoke();
     }
 
-    // 駒を動かし、ピースの再描画
-    public static void UpdatePieces(Move move) {
+    // 手の実行
+    public static void MakeMoveAndRenderPieces(Move move) {
         // 盤面の更新
         MakeMove(move);
+
+        // 履歴への追加
+        MoveHistory.Add(move);
         
         // 候補手の更新
         MoveGenerator.GenerateMoves();
 
-        // ボードの再描画
-        PieceUpdateCallback.Invoke();
-    }
-
-    // 駒を動かし、ピースの再描画
-    public static void UnmakePieces(Move move) {
-        // 盤面の更新
-        UnmakeMove(move);
-        
-        // 候補手の更新
-        MoveGenerator.GenerateMoves();
+        // ゲームの終了
+        if (MoveGenerator.moves.Count == 0) {
+            if (PlayerInCheck) {
+                Status = IsWhiteToMove ? GameStatus.WinnerBlack : GameStatus.WinnerWhite;
+            } else {
+                Status = GameStatus.Stalemate;
+            }
+            ResultCallback.Invoke();
+        }
 
         // ボードの再描画
-        PieceUpdateCallback.Invoke();
+        RenderPieceCallback.Invoke();
     }
+
+    // 手のやり直し
+    public static void UnmakeMoveAndRenderPieces() {
+        Status = GameStatus.InGame;
+
+        int undoIndex = MoveHistory.Count - 1;
+        if (undoIndex >= 0) {
+            // 盤面の更新
+            UnmakeMove(MoveHistory[undoIndex]);
+
+            // 履歴の削除
+            MoveHistory.RemoveAt(undoIndex);
+            
+            // 候補手の更新
+            MoveGenerator.GenerateMoves();
+
+            // 選択情報の更新
+            TargetSquare = undoIndex > 0 ? MoveHistory[undoIndex - 1].TargetSquare : -1;
+            PreviousStartSquare = undoIndex > 0 ? MoveHistory[undoIndex - 1].StartSquare : -1;
+            StartSquare = -1;
+
+            // 再描画
+            RenderBoardCallback.Invoke();
+            RenderPieceCallback.Invoke();
+        }
+    }
+
 
     // 駒を動かす
     public static void MakeMove(Move move) {
@@ -248,6 +331,7 @@ public static class Board
                         }
                     }
                 }
+                UpdateCastlingAvailable(startSquare);
 
                 // 移動元の削除
                 BoardHelper.UpdateSquare(startSquare, Piece.None);
@@ -265,29 +349,7 @@ public static class Board
             default: // 駒の移動 & キャスリング状況の更新
 
                 // キャスリング状況の更新
-                if (Piece.IsType(Square[startSquare], Piece.King)) {
-                    if (IsWhiteToMove & (WhiteQueenSideCastleAvailable || WhiteKingSideCastleAvailable)) {
-                        WhiteQueenSideCastleAvailable = false;
-                        WhiteKingSideCastleAvailable = false;
-                    } else if (!IsWhiteToMove & (BlackQueenSideCastleAvailable || BlackKingSideCastleAvailable)) {
-                        BlackQueenSideCastleAvailable = false;
-                        BlackKingSideCastleAvailable = false;
-                    }
-                } else if (Piece.IsType(Square[startSquare], Piece.Rook)) {
-                    if (IsWhiteToMove) {
-                        if (BoardHelper.File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
-                            WhiteKingSideCastleAvailable = false;
-                        } else if (BoardHelper.File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
-                            WhiteQueenSideCastleAvailable = false;
-                        }
-                    } else {
-                        if (BoardHelper.File(startSquare) == 7 & BlackKingSideCastleAvailable) {
-                            BlackKingSideCastleAvailable = false;
-                        } else if (BoardHelper.File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
-                            BlackQueenSideCastleAvailable = false;
-                        }
-                    }
-                }
+                UpdateCastlingAvailable(startSquare);
 
                 // 移動元
                 BoardHelper.UpdateSquare(startSquare, Piece.None);
@@ -301,7 +363,33 @@ public static class Board
 
         // 手番の更新
         BoardHelper.ChangeColorToMove();
-        LastMove = move;
+    }
+
+    // キャスリング状況の更新
+    public static void UpdateCastlingAvailable(int startSquare) {
+        if (Piece.IsType(Square[startSquare], Piece.King)) {
+            if (IsWhiteToMove & (WhiteQueenSideCastleAvailable || WhiteKingSideCastleAvailable)) {
+                WhiteQueenSideCastleAvailable = false;
+                WhiteKingSideCastleAvailable = false;
+            } else if (!IsWhiteToMove & (BlackQueenSideCastleAvailable || BlackKingSideCastleAvailable)) {
+                BlackQueenSideCastleAvailable = false;
+                BlackKingSideCastleAvailable = false;
+            }
+        } else if (Piece.IsType(Square[startSquare], Piece.Rook)) {
+            if (IsWhiteToMove) {
+                if (BoardHelper.File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
+                    WhiteKingSideCastleAvailable = false;
+                } else if (BoardHelper.File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                    WhiteQueenSideCastleAvailable = false;
+                }
+            } else {
+                if (BoardHelper.File(startSquare) == 7 & BlackKingSideCastleAvailable) {
+                    BlackKingSideCastleAvailable = false;
+                } else if (BoardHelper.File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
+                    BlackQueenSideCastleAvailable = false;
+                }
+            }
+        }
     }
 
     // 駒を戻す
@@ -430,14 +518,19 @@ public static class Board
 }
 
 public static class BoardHelper {
+
+    public const int WhiteIndex = 0;
+    public const int BlackIndex = 1;
+
     public static void UpdateSquare(int square, int piece) {
         Board.Square[square] = piece;
     }
+    
     public static int ColorIndexFromColor(int color) {
         if (Piece.IsColor(color, Piece.White)) {
-            return Board.WhiteIndex;
+            return WhiteIndex;
         } else if (Piece.IsColor(color, Piece.Black)) {
-            return Board.BlackIndex;
+            return BlackIndex;
         }
         return -1;
     }

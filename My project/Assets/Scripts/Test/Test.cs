@@ -2,6 +2,8 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using System.IO;
+using System.Text;
 
 public static class TestStatus {
     public const int Timeout = -1;
@@ -27,12 +29,33 @@ public class Test
 {   
     // タイムアウトミリ時間
     private static int timeoutMilliseconds = 60000; // 1min
+
+    public static List<KeyValuePair<string, int>> TestCaseReader() {
+        List<KeyValuePair<string, int>> testcases = new List<KeyValuePair<string, int>> ();
+
+        string filePath = @"Assets\Scripts\Test\testcase.txt";
+        if (!File.Exists(filePath)) {
+            UnityEngine.Debug.Log("Testcase file not found");
+            return null;
+        }
+
+        StreamReader sr = new StreamReader(filePath, Encoding.GetEncoding("Shift_JIS"));
+        while (sr.Peek() != -1)
+        {
+            string testcase = sr.ReadLine();
+            string fenString = testcase.Split(':')[1];
+            int depth = int.Parse(testcase.Split(':')[0]);
+
+            testcases.Add(new KeyValuePair<string, int> (fenString, depth));
+        }
+        return testcases;
+    }
     
     // テスト実行関数
     public static void MoveCountTest(string fen, int depth)
     {   
-        // ログ出力
-        UnityEngine.Debug.Log($"Test position: {fen}");
+        Board.LoadPosition(fen);
+        Board.RenderAll();
 
         Dictionary<string, int> dict = Stockfish(fen, depth);
 
@@ -43,9 +66,11 @@ public class Test
         // ログ出力
         switch (info.Status) {
             case TestStatus.Failed:
+                UnityEngine.Debug.Log($"Test position: {fen}");
                 UnityEngine.Debug.LogWarning($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
                 break;
             case TestStatus.Timeout:
+                UnityEngine.Debug.Log($"Test position: {fen}");
                 UnityEngine.Debug.LogWarning($"Test Timeout | depth: {depth} | move: {info.LastMove}");
                 break;
             case TestStatus.Succeeded:
@@ -94,7 +119,8 @@ public class Test
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                //FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

@@ -10,29 +10,29 @@ public static class Piece {
     public const int Rook = 5;
     public const int Queen = 6;
 
-    public const int TypeCheck = 7;
+    public const int TypeMask = 7;
     public const int White = 8;
     public const int Black = 16;
-    public const int ColorCheck = 24;
+    public const int ColorMask = 24;
 
     public static int Type(int piece) {
-        return piece & TypeCheck;
+        return piece & TypeMask;
     } 
 
     public static int Color(int piece) {
-        return piece & ColorCheck;
+        return piece & ColorMask;
     }
     
     public static bool IsColor(int piece, int color) {
-        return (piece & ColorCheck) == color;
+        return (piece & ColorMask) == color;
     }
 
     public static bool IsType (int piece, int comparePiece) {
-        return (piece & TypeCheck) == comparePiece;
+        return (piece & TypeMask) == comparePiece;
     }
 
     public static bool IsWhite(int piece) {
-        return (piece & ColorCheck) == White;
+        return (piece & ColorMask) == White;
     }
 
     public static bool IsSlidingPiece(int piece) {

@@ -1,3 +1,4 @@
+using System.Text;
 public static class FenUtility {
     public struct PostitionInfo {
         public readonly int[] Squares;
@@ -88,4 +89,64 @@ public static class FenUtility {
 
         return new PostitionInfo(squares, whiteToMove, enPassantTargetSquare, whiteKing, whiteQueen, blackKing, blackQueen);
     }
+
+    public static string PositionToFen(PostitionInfo position) {
+        StringBuilder fen = new StringBuilder();
+
+        // Board position
+        for (int rank = 7; rank >= 0; rank--) {
+            int emptyCount = 0;
+            for (int file = 0; file < 8; file++) {
+                int square = BoardHelper.SquareIndex(rank, file);
+                int piece = position.Squares[square];
+
+                if (piece == 0) {
+                    emptyCount++;
+                } else {
+                    if (emptyCount > 0) {
+                        fen.Append(emptyCount);
+                        emptyCount = 0;
+                    }
+
+                    char pieceSymbol = Utility.SymbolFromPieceType[piece & Piece.TypeMask];
+                    fen.Append((piece & Piece.ColorMask) == Piece.White ? char.ToUpper(pieceSymbol) : pieceSymbol);
+                }
+            }
+
+            if (emptyCount > 0) {
+                fen.Append(emptyCount);
+            }
+
+            if (rank > 0) {
+                fen.Append('/');
+            }
+        }
+
+        // Side to move
+        fen.Append(' ');
+        fen.Append(position.WhiteToMove ? 'w' : 'b');
+
+        // Castling availability
+        fen.Append(' ');
+        if (!position.WhiteKingSideCastleAvailable && !position.WhiteQueenSideCastleAvailable && !position.BlackKingSideCastleAvailable && !position.BlackQueenSideCastleAvailable) {
+            fen.Append('-');
+        } else {
+            if (position.WhiteKingSideCastleAvailable) fen.Append('K');
+            if (position.WhiteQueenSideCastleAvailable) fen.Append('Q');
+            if (position.BlackKingSideCastleAvailable) fen.Append('k');
+            if (position.BlackQueenSideCastleAvailable) fen.Append('q');
+        }
+
+        // En passant target square
+        fen.Append(' ');
+        fen.Append(position.EnPassantTargetSquare == -1 
+            ? "-" 
+            : Utility.FromSquareIndexToString(position.EnPassantTargetSquare, Piece.None));
+
+        // Halfmove clock and fullmove number
+        fen.Append(" 0 1"); // These fields are placeholders; you can modify them as needed.
+
+        return fen.ToString();
+    }
+
 }

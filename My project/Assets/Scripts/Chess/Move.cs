@@ -15,11 +15,11 @@ public class Move {
     
     public int Type;
 
-    public Move(int startSquare, int targetSquare, int moveType, int targetPiece, int promoteType)
-    {
+    public Move(int moveType, int startSquare, int targetSquare, int targetPiece, int promoteType)
+    {   
+        Type = moveType;
         StartSquare = startSquare;
         TargetSquare = targetSquare;
-        Type = moveType;
         PromotePieceType = promoteType;
 
         CacheEnPassantTargetSquare = Board.EnPassantTargetSquare;
@@ -96,13 +96,13 @@ public class MoveData {
 
                 // ポーンキャプチャ
                 SquaresToSearchForPawnCapture[square] = new List<int> [2];
-                SquaresToSearchForPawnCapture[square][Board.WhiteIndex] = new List<int> ();
-                SquaresToSearchForPawnCapture[square][Board.BlackIndex] = new List<int> ();
+                SquaresToSearchForPawnCapture[square][BoardHelper.WhiteIndex] = new List<int> ();
+                SquaresToSearchForPawnCapture[square][BoardHelper.BlackIndex] = new List<int> ();
                 foreach (int captureOffset in PawnCaptureOffsets)
                 {   
                     int targetSquare = square + captureOffset;
                     if (ValidOffsetForPawnCapture(square, targetSquare, captureOffset)) {
-                        int colorIndex = captureOffset > 0 ? Board.WhiteIndex : Board.BlackIndex;
+                        int colorIndex = captureOffset > 0 ? BoardHelper.WhiteIndex : BoardHelper.BlackIndex;
                         SquaresToSearchForPawnCapture[square][colorIndex].Add(targetSquare);
                     }
                 }
@@ -178,69 +178,70 @@ public class MoveData {
 
 
 public class MoveGenerator {
-    public static List<Move> moves;
+    public static List<Move> moves = new List<Move>();
 
     public static Move FindMove(int startSquare, int targetSquare) 
     {
         int index = moves.FindIndex(move => move.StartSquare == startSquare && move.TargetSquare == targetSquare);
         if (index == -1) {
-            return new Move(0, 0, MoveType.Invalid, Piece.None, Piece.None);
+            return new Move(MoveType.Invalid, 0, 0, Piece.None, Piece.None);
         }
         return moves[index];
     }
 
     public static List<Move> GenerateMoves () {
         moves = new List<Move> ();
-        OpponentAttack opponentAttack = OpponentData.ResolveOpponentAttack();
+        Opponent.ResolveOpponentAttack();
+        // チェック状況の更新
+        Board.PlayerInCheck = Board.OpponentCheckingPiecesCount > 0 ? true : false;
 
         // ポーン
         foreach(int pawnSquare in Board.PieceLists[Piece.Pawn | Board.ColorToMove]) {
-            GeneratePawnMoves(pawnSquare, opponentAttack);
+            GeneratePawnMoves(pawnSquare);
         }
         // ルーク
         foreach (int rookSquare in Board.PieceLists[Piece.Rook | Board.ColorToMove]) {
-            GenerateSlidingMoves(rookSquare, Piece.Rook, opponentAttack);
+            GenerateSlidingMoves(rookSquare, Piece.Rook);
         }
         // ビショップ
         foreach (int bishopSquare in Board.PieceLists[Piece.Bishop | Board.ColorToMove]) {
-            GenerateSlidingMoves(bishopSquare, Piece.Bishop, opponentAttack);
+            GenerateSlidingMoves(bishopSquare, Piece.Bishop);
         }
         // クイーン
         foreach (int queenSquare in Board.PieceLists[Piece.Queen | Board.ColorToMove]) {
-            GenerateSlidingMoves(queenSquare, Piece.Queen, opponentAttack);
+            GenerateSlidingMoves(queenSquare, Piece.Queen);
         }
         // ナイト
         foreach(int knightSquare in Board.PieceLists[Piece.Knight | Board.ColorToMove]) {
-            GenerateKnightMoves(knightSquare, opponentAttack);
+            GenerateKnightMoves(knightSquare);
         }
         // キング
         foreach(int kingSquare in Board.PieceLists[Piece.King | Board.ColorToMove]) {
-            GenerateKingMoves(kingSquare, opponentAttack);
+            GenerateKingMoves(kingSquare);
         }
         
         return moves;
     }
 
-    public static void AddLegalMove(Move move, OpponentAttack opponentAttack) {
+    public static void AddLegalMove(Move move) {
         int startSquare = move.StartSquare;
         int targetSquare = move.TargetSquare;
         int startPiece = Board.Square[startSquare];
 
-        int checkingPiecesCount = opponentAttack.CheckingPiecesSquares.Count;
         // ダブルチェック以上の場合
-        if (checkingPiecesCount > 1) {
+        if (Board.OpponentCheckingPiecesCount > 1) {
             // キングを非攻撃対象マスに移動しなければならない
-            if (!Piece.IsType(startPiece, Piece.King) || opponentAttack.AttackingSquares.Contains(targetSquare)) {
+            if (!Piece.IsType(startPiece, Piece.King) || Board.OpponentAttackingSquares.Contains(targetSquare)) {
                 return;
             }
         } 
         // 普通のチェックの場合
-        else if (checkingPiecesCount == 1) {
+        else if (Board.OpponentCheckingPiecesCount == 1) {
             if (
                 // キングを非攻撃対象マスに移動するか
-                (Piece.IsType(startPiece, Piece.King) & opponentAttack.AttackingSquares.Contains(targetSquare)) || 
+                (Piece.IsType(startPiece, Piece.King) & Board.OpponentAttackingSquares.Contains(targetSquare)) || 
                 // キングでないピースでチェックを阻止しなければならない
-                (!Piece.IsType(startPiece, Piece.King) & !opponentAttack.CheckingPiecesSquares.Contains(targetSquare) & !opponentAttack.CheckingLineSquares.Contains(targetSquare))
+                (!Piece.IsType(startPiece, Piece.King) & !Board.OpponentCheckRelatedSquares.Contains(targetSquare))
             ) {
                 return;
             }
@@ -248,26 +249,26 @@ public class MoveGenerator {
 
         // 以下は全移動共通
         // キングは非攻撃対象マスに移動しなければならない
-        if (Piece.IsType(startPiece, Piece.King) & opponentAttack.AttackingSquares.Contains(targetSquare)) {
+        if (Piece.IsType(startPiece, Piece.King) & Board.OpponentAttackingSquares.Contains(targetSquare)) {
             return;
         }
 
         // ピンされていたらそのライン上のみ移動可能
-        foreach (HashSet<int> line in opponentAttack.PinningLineSquares) {
-            if (line.Contains(startSquare) && !line.Contains(targetSquare)) {
+        foreach (HashSet<int> pinningSquare in Board.OpponentPinningSquaresLists) {
+            if (pinningSquare.Contains(startSquare) && !pinningSquare.Contains(targetSquare)) {
                 return;
             }
         }
 
         // アンパサンによるピン解除の検知
-        if (move.Type == MoveType.Enpassant & move.TargetSquare == opponentAttack.EnpassantExceptionTargetSquare) {
+        if (move.Type == MoveType.Enpassant & move.TargetSquare == Board.OpponentEnpassantExceptionTargetSquare) {
             return;
         }
 
         moves.Add(move);
     }
 
-    static void GenerateSlidingMoves(int startSquare, int piece, OpponentAttack opponentAttack) { 
+    static void GenerateSlidingMoves(int startSquare, int piece) { 
         int startDirIndex = Piece.IsType (piece, Piece.Bishop) ? 4 : 0;
         int endDirIndex = Piece.IsType(piece, Piece.Rook) ? 4 : 8;
 
@@ -283,15 +284,15 @@ public class MoveGenerator {
 
                 // 相手の駒があった場合はcaptureするためその方向の探索終了
                 if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.OpponentColor())) {
-                    AddLegalMove(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None), opponentAttack);
+                    AddLegalMove(new Move(MoveType.Capture, startSquare, targetSquare, pieceOnTargetSquare, Piece.None));
                     break;
                 }
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.SelfMove, startSquare, targetSquare, Piece.None, Piece.None));
             }
         }
     }
 
-    static void GenerateKingMoves(int startSquare, OpponentAttack opponentAttack) {
+    static void GenerateKingMoves(int startSquare) {
         foreach (int targetSquare in MoveData.SquaresToSearchForKing[startSquare]) {
             // 自分の駒があればスキップ
             int pieceOnTargetSquare = Board.Square[targetSquare];
@@ -301,15 +302,15 @@ public class MoveGenerator {
             
             // 相手の駒はcapture
             if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.OpponentColor())) {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.Capture, startSquare, targetSquare, pieceOnTargetSquare, Piece.None));
             } else {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.SelfMove, startSquare, targetSquare, Piece.None, Piece.None));
             }
         }
 
         // キャスリング
         // チェックされているときはキャスリング不可
-        if (opponentAttack.AttackingSquares.Contains(startSquare)) {
+        if (Board.OpponentAttackingSquares.Contains(startSquare)) {
             return;
         }
         else if (Board.IsWhiteToMove) {
@@ -318,12 +319,12 @@ public class MoveGenerator {
                 for (int i = 0; i < 2; i++) {
                     int checkSquare = startSquare + i + 1;
                     // ピースが存在するかキャスリング経路が攻撃されている場合も不可
-                    if (Board.Square[checkSquare] != Piece.None || opponentAttack.AttackingSquares.Contains(checkSquare)) {
+                    if (Board.Square[checkSquare] != Piece.None || Board.OpponentAttackingSquares.Contains(checkSquare)) {
                         break;
                     }
                     // 確認終了
                     if (i == 1) {
-                        AddLegalMove(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None), opponentAttack);
+                        AddLegalMove(new Move(MoveType.Castle, startSquare, checkSquare, Piece.None, Piece.None));
                     }
                 }
             }
@@ -335,12 +336,12 @@ public class MoveGenerator {
                         break;
                     }
                     // キャスリング経路が攻撃されている場合も不可
-                    if (i < 2 & opponentAttack.AttackingSquares.Contains(checkSquare)) {
+                    if (i < 2 & Board.OpponentAttackingSquares.Contains(checkSquare)) {
                         break;
                     }
                     // 確認終了
                     if (i == 2) {
-                        AddLegalMove(new Move(startSquare, checkSquare + 1, MoveType.Castle, Piece.None, Piece.None), opponentAttack);
+                        AddLegalMove(new Move(MoveType.Castle, startSquare, checkSquare + 1, Piece.None, Piece.None));
                     }
                 }
             }
@@ -350,12 +351,12 @@ public class MoveGenerator {
                 for (int i = 0; i < 2; i++) {
                     int checkSquare = startSquare + i + 1;
                     // ピースが存在するかキャスリング経路が攻撃されている場合も不可
-                    if (Board.Square[checkSquare] != Piece.None || opponentAttack.AttackingSquares.Contains(checkSquare)) {
+                    if (Board.Square[checkSquare] != Piece.None || Board.OpponentAttackingSquares.Contains(checkSquare)) {
                         break;
                     }
                     // 確認終了
                     if (i == 1) {
-                        AddLegalMove(new Move(startSquare, checkSquare, MoveType.Castle, Piece.None, Piece.None), opponentAttack);
+                        AddLegalMove(new Move(MoveType.Castle, startSquare, checkSquare, Piece.None, Piece.None));
                     }
                 }
             }
@@ -367,19 +368,19 @@ public class MoveGenerator {
                         break;
                     }
                     // キャスリング経路が攻撃されている場合も不可
-                    if (i < 2 & opponentAttack.AttackingSquares.Contains(checkSquare)) {
+                    if (i < 2 & Board.OpponentAttackingSquares.Contains(checkSquare)) {
                         break;
                     }
                     // 確認終了
                     if (i == 2) {
-                        AddLegalMove(new Move(startSquare, checkSquare + 1, MoveType.Castle, Piece.None, Piece.None), opponentAttack);
+                        AddLegalMove(new Move(MoveType.Castle, startSquare, checkSquare + 1, Piece.None, Piece.None));
                     }
                 }
             }
         }
     }
 
-    static void GenerateKnightMoves(int startSquare, OpponentAttack opponentAttack) {
+    static void GenerateKnightMoves(int startSquare) {
         foreach (int targetSquare in MoveData.SquaresToSearchForKnight[startSquare]) {       
             // 自分の駒があればスキップ
             int pieceOnTargetSquare = Board.Square[targetSquare];
@@ -389,28 +390,31 @@ public class MoveGenerator {
 
             // 相手の駒はキャプチャ
             if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.OpponentColor())) {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Capture, pieceOnTargetSquare, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.Capture, startSquare, targetSquare, pieceOnTargetSquare, Piece.None));
             } else {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.SelfMove, startSquare, targetSquare, Piece.None, Piece.None));
             }
         }
     }
 
-    static void GeneratePawnMoves(int startSquare, OpponentAttack opponentAttack) {
+    static void GeneratePawnMoves(int startSquare) {
         // 黒なら下方向
         int direction = Board.IsWhiteToMove ? 1 : -1;
         int targetSquare = startSquare + 8 * direction;
+        if (BoardHelper.IllegalSquare(targetSquare)) {
+            return;
+        }
         int pieceOnTargetSquare = Board.Square[targetSquare];
         if (pieceOnTargetSquare == Piece.None) {
             // プロモーション
             int edgeRank = Board.IsWhiteToMove ? 7 : 0;
             if (BoardHelper.Rank(targetSquare) == edgeRank) {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Queen), opponentAttack);
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Bishop), opponentAttack);
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Rook), opponentAttack);
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.Promote, Piece.None, Piece.Knight), opponentAttack);
+                AddLegalMove(new Move(MoveType.Promote, startSquare, targetSquare, Piece.None, Piece.Queen));
+                AddLegalMove(new Move(MoveType.Promote, startSquare, targetSquare, Piece.None, Piece.Bishop));
+                AddLegalMove(new Move(MoveType.Promote, startSquare, targetSquare, Piece.None, Piece.Rook));
+                AddLegalMove(new Move(MoveType.Promote, startSquare, targetSquare, Piece.None, Piece.Knight));
             } else {
-                AddLegalMove(new Move(startSquare, targetSquare, MoveType.SelfMove, Piece.None, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.SelfMove, startSquare, targetSquare, Piece.None, Piece.None));
 
                 // ダブルポーン
                 int defaultRank = Board.IsWhiteToMove ? 1 : 6;
@@ -418,7 +422,7 @@ public class MoveGenerator {
                     targetSquare = startSquare + 16 * direction;
                     pieceOnTargetSquare = Board.Square[targetSquare];
                     if (pieceOnTargetSquare == Piece.None) {
-                        AddLegalMove(new Move(startSquare, targetSquare, MoveType.DoublePawn, Piece.None, Piece.None), opponentAttack);
+                        AddLegalMove(new Move(MoveType.DoublePawn, startSquare, targetSquare, Piece.None, Piece.None));
                     }
                 }
             }
@@ -432,15 +436,15 @@ public class MoveGenerator {
             {
                 int edgeRank = Board.IsWhiteToMove ? 7 : 0;
                 if (BoardHelper.Rank(targetSquareToCapture) == edgeRank) {
-                    AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.CaptureAndPromote, pieceOnTargetSquare, Piece.Queen), opponentAttack);
-                    AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.CaptureAndPromote, pieceOnTargetSquare, Piece.Bishop), opponentAttack);
-                    AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.CaptureAndPromote, pieceOnTargetSquare, Piece.Rook), opponentAttack);
-                    AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.CaptureAndPromote, pieceOnTargetSquare, Piece.Knight), opponentAttack);
+                    AddLegalMove(new Move(MoveType.CaptureAndPromote, startSquare, targetSquareToCapture, pieceOnTargetSquare, Piece.Queen));
+                    AddLegalMove(new Move(MoveType.CaptureAndPromote, startSquare, targetSquareToCapture, pieceOnTargetSquare, Piece.Bishop));
+                    AddLegalMove(new Move(MoveType.CaptureAndPromote, startSquare, targetSquareToCapture, pieceOnTargetSquare, Piece.Rook));
+                    AddLegalMove(new Move(MoveType.CaptureAndPromote, startSquare, targetSquareToCapture, pieceOnTargetSquare, Piece.Knight));
                 } else {
-                    AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.Capture, pieceOnTargetSquare, Piece.None), opponentAttack);
+                    AddLegalMove(new Move(MoveType.Capture, startSquare, targetSquareToCapture, pieceOnTargetSquare, Piece.None));
                 }
             } else if (targetSquareToCapture == Board.EnPassantTargetSquare) {
-                AddLegalMove(new Move(startSquare, targetSquareToCapture, MoveType.Enpassant, Piece.None, Piece.None), opponentAttack);
+                AddLegalMove(new Move(MoveType.Enpassant, startSquare, targetSquareToCapture, Piece.None, Piece.None));
             }
         }
     }

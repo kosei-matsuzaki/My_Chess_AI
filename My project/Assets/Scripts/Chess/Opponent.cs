@@ -1,33 +1,12 @@
 using System.Collections.Generic;
 
-public struct OpponentAttack {
-    public readonly HashSet<int> AttackingSquares;
-    public readonly HashSet<int> CheckingPiecesSquares;
-    public readonly HashSet<int> CheckingLineSquares;
-    public readonly List<HashSet<int>> PinningLineSquares;
-    public readonly int EnpassantExceptionTargetSquare; // 例外となる場合のアンパサンのTargetSquareを保持
-
-    public OpponentAttack(HashSet<int> attackingSquares, HashSet<int> checkingPiecesSquares, HashSet<int> checkingLineSquares, List<HashSet<int>> pinningLineSquares, int enPassantException)
-    {
-        AttackingSquares = attackingSquares;
-        CheckingPiecesSquares = checkingPiecesSquares;
-        CheckingLineSquares = checkingLineSquares;
-        PinningLineSquares = pinningLineSquares;
-        EnpassantExceptionTargetSquare = enPassantException;
-    }
-}
-
-public class OpponentData {
-    private static HashSet<int> attackingSquares;
-    private static HashSet<int> checkingPiecesSquares;
-    private static HashSet<int> checkingLineSquares;
-    private static List<HashSet<int>> pinningLineSquares;
-    private static int enpassantExceptionTargetSquare;
-    public static OpponentAttack ResolveOpponentAttack() {
-        attackingSquares = new HashSet<int> ();
-        checkingPiecesSquares = new HashSet<int> ();
-        checkingLineSquares = new HashSet<int> ();
-        pinningLineSquares = new List<HashSet<int>> ();
+public class Opponent {
+    public static void ResolveOpponentAttack() {
+        Board.OpponentAttackingSquares = new HashSet<int> ();
+        Board.OpponentAttackingSquaresByPawns = new HashSet<int> ();
+        Board.OpponentCheckingPiecesCount = 0;
+        Board.OpponentCheckRelatedSquares = new HashSet<int> ();
+        Board.OpponentPinningSquaresLists = new List<HashSet<int>> ();
         
         // 相手側の次の手番での攻撃対象の検索
         // ポーン
@@ -54,13 +33,13 @@ public class OpponentData {
         foreach (int kingSquare in Board.PieceLists[Piece.King | BoardHelper.OpponentColor()]) {
             ResolveKingMoves(kingSquare);
         }
-
-        return new OpponentAttack(attackingSquares, checkingPiecesSquares, checkingLineSquares, pinningLineSquares, enpassantExceptionTargetSquare);
     }
 
     static void ResolveSlidingMoves(int startSquare, int piece) {
         int startDirIndex = Piece.IsType (piece, Piece.Bishop) ? 4 : 0;
         int endDirIndex = Piece.IsType(piece, Piece.Rook) ? 4 : 8;
+
+        int enPassantRank = Piece.IsColor(BoardHelper.OpponentColor(), Piece.White) ? 3 : 4;
 
         for (int directionIndex = startDirIndex; directionIndex < endDirIndex; directionIndex++) {
             // キャッシュの初期化
@@ -69,12 +48,11 @@ public class OpponentData {
                 startSquare
             };
             bool pinned = false;
-            bool needSearchOverKing = false;
+            bool isChecking = false;
             bool needSearchEnPassantExecption = false;
             int enPassantExceptionSquare = 0;
             int enPassantExceptionColor = 0;
 
-            int enPassantRank = Piece.IsColor(BoardHelper.OpponentColor(), Piece.White) ? 3 : 4;
             int direction = MoveData.DirectionOffsets[directionIndex];
 
             for (int n = 0; n < MoveData.NumSquaresToEdge[startSquare][directionIndex]; n++) {
@@ -91,7 +69,7 @@ public class OpponentData {
                             // 自分のキングに到達したらアンパサン例外対象に追加し、探索終了
                             if (Piece.IsType(pieceOnTarget, Piece.King) & Piece.IsColor(pieceOnTarget, BoardHelper.FriendlyColor())) {
                                 int dir = Piece.IsColor(BoardHelper.OpponentColor(), Piece.White) ? -1 : 1;
-                                enpassantExceptionTargetSquare = enPassantExceptionSquare + 8 * dir;
+                                Board.OpponentEnpassantExceptionTargetSquare = enPassantExceptionSquare + 8 * dir;
                                 break;
                             } 
                             // その他のピースに当たったら対象外により、探索終了
@@ -108,21 +86,11 @@ public class OpponentData {
                     }
                 }
 
-                // キングの先の探索中
-                if (needSearchOverKing) {
-                    if (pieceOnTargetSquare != Piece.None) {
-                        break;
-                    } else {
-                        // 攻撃対象マスに追加し、以降の処理をスキップ
-                        attackingSquares.Add(targetSquare);
-                        continue;
-                    }
-                }
-
                 // ピン状態でない場合
                 if (!pinned) {
-                    // ピンの探索中でなければ攻撃対象マスに追加
-                    attackingSquares.Add(targetSquare);
+                    // 攻撃対象マスとキャッシュの追加
+                    Board.OpponentAttackingSquares.Add(targetSquare);
+                    cacheSquares.Add(targetSquare);
 
                     // 相手自身の駒があればその方向の探索終了
                     if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.OpponentColor())) {
@@ -138,15 +106,17 @@ public class OpponentData {
 
                     // 自分の駒があった場合
                     if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor())) {
-                        // チェックの場合
-                        // チェックラインとチェックピースを更新し、キングの先の探索を行う
+                        // キングの場合、チェック阻止マスを設定し、探索は継続
                         if (Piece.IsType(pieceOnTargetSquare, Piece.King)) {
-                            checkingPiecesSquares.Add(startSquare);
                             foreach(int target in cacheSquares) {
-                                checkingLineSquares.Add(target);
+                                Board.OpponentCheckRelatedSquares.Add(target);
                             }
-                            needSearchOverKing = true;
+                            Board.OpponentCheckingPiecesCount ++;
+                            isChecking = true;
                             continue;
+                        } else if (isChecking) {
+                            // キングの先の探索終了
+                            break;
                         } else {
                             // ピン状態とする
                             pinned = true;
@@ -159,8 +129,6 @@ public class OpponentData {
                             }
                         }
                     }
-                    // 探索継続の場合はキャッシュの追加
-                    cacheSquares.Add(targetSquare);
                 }
                 // ピン状態の場合
                 else {
@@ -169,7 +137,7 @@ public class OpponentData {
                         // ピン列に自分のキングがあった場合
                         if (Piece.IsType(pieceOnTargetSquare, Piece.King) & Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor())) {
                             // ピン列に追加
-                            pinningLineSquares.Add(cacheSquares);
+                            Board.OpponentPinningSquaresLists.Add(cacheSquares);
                             break;
                         } else {
                             // ピンにはなっていないので探索終了
@@ -187,11 +155,12 @@ public class OpponentData {
         foreach (int targetSquare in MoveData.SquaresToSearchForKnight[startSquare]) {        
             // 攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
-            attackingSquares.Add(targetSquare);
+            Board.OpponentAttackingSquares.Add(targetSquare);
 
             // チェック状態ならチェックピースの更新をする
             if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) & Piece.IsType(pieceOnTargetSquare, Piece.King)) {
-                checkingPiecesSquares.Add(startSquare);
+                Board.OpponentCheckRelatedSquares.Add(startSquare);
+                Board.OpponentCheckingPiecesCount ++;
             }
         }
     }
@@ -199,13 +168,9 @@ public class OpponentData {
     static void ResolveKingMoves(int startSquare) {
         foreach (int targetSquare in MoveData.SquaresToSearchForKing[startSquare]) {
             // 攻撃対象マスに追加
-            int pieceOnTargetSquare = Board.Square[targetSquare];
-            attackingSquares.Add(targetSquare);
+            Board.OpponentAttackingSquares.Add(targetSquare);
 
-            // チェック状態ならチェックピースの更新をする
-            if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) & Piece.IsType(pieceOnTargetSquare, Piece.King)) {
-                checkingPiecesSquares.Add(startSquare);
-            }
+            // キングがチェックすることはない
         }
     }
 
@@ -215,11 +180,13 @@ public class OpponentData {
         {   
             //　攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
-            attackingSquares.Add(targetSquare);
+            Board.OpponentAttackingSquares.Add(targetSquare);
+            Board.OpponentAttackingSquaresByPawns.Add(targetSquare);
 
             // チェック状態ならチェックピースの更新をする
             if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) & Piece.IsType(pieceOnTargetSquare, Piece.King)) {
-                checkingPiecesSquares.Add(startSquare);
+                Board.OpponentCheckRelatedSquares.Add(startSquare);
+                Board.OpponentCheckingPiecesCount ++;
             }
         }
     }

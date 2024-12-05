@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 
 public class BoardRenderer: MonoBehaviour {
     // 色定義
@@ -16,13 +17,14 @@ public class BoardRenderer: MonoBehaviour {
     public GameObject squarePrefab; // マスの画像
 
     private List<GameObject> board = new List<GameObject>(); // マスの管理配列
+    private List<GameObject> labels = new List<GameObject>();
     
     void Start() {
-        Board.BoardUpdateCallback += RenderBoard;
+        Board.RenderBoardCallback += RenderBoard;
     }
 
     void OnDestroy() {
-        Board.BoardUpdateCallback -= RenderBoard;
+        Board.RenderBoardCallback -= RenderBoard;
     }
     
     // ボードの描画関数
@@ -36,6 +38,13 @@ public class BoardRenderer: MonoBehaviour {
             }
             board.Clear();
         }
+        if (labels.Count != 0) {
+            foreach (GameObject label in labels)
+            {
+                Destroy(label);
+            }
+            labels.Clear();
+        }
 
         // オブジェクト新規作成
         for (int file = 0; file < 8; file++)
@@ -44,9 +53,21 @@ public class BoardRenderer: MonoBehaviour {
             {   
                 int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
-                var position = new Vector2(-3.5f + file, -3.5f + rank);
+                var position = new Vector2(-3.5f + file + UIManager.boardTransform, -3.5f + rank);
 
                 DrawSquare(squareColor, position);
+
+                if (file == 0)
+                {
+                    CreateLabel((rank + 1).ToString(), LabelColor(square), position, new Vector2(-0.35f, 0.35f));
+                }
+
+                // 最下段の行に文字を表示
+                if (rank == 0)
+                {
+                    char fileLabel = Utility.SymbolFromFile[file];
+                    CreateLabel(fileLabel.ToString(), LabelColor(square), position, new Vector2(0.35f, -0.35f));
+                }
             }
         }
     }
@@ -90,6 +111,13 @@ public class BoardRenderer: MonoBehaviour {
         }
     }
 
+    Color LabelColor(int square) {
+        if (BoardHelper.IsLightSquare(square)) {
+                return darkCol;
+            } else {
+                return lightCol;
+            }
+    }
     void DrawSquare(Color color, Vector2 position)
     {   
         GameObject square = Instantiate(squarePrefab, position, Quaternion.identity);
@@ -103,6 +131,24 @@ public class BoardRenderer: MonoBehaviour {
         }
 
         board.Add(square);
+    }
+
+    void CreateLabel(string text, Color color, Vector2 position, Vector2 offset)
+    {
+        GameObject label = new GameObject("Label");
+        label.transform.parent = transform;
+        label.transform.position = position + offset;
+
+        var textMeshPro = label.AddComponent<TextMeshPro>();
+        textMeshPro.text = text;
+        textMeshPro.color = color;
+        textMeshPro.fontSize = 100; // Adjust size for TextMeshPro
+        textMeshPro.alignment = TextAlignmentOptions.Center;
+        textMeshPro.fontStyle = FontStyles.Bold;
+
+        label.transform.localScale = new Vector3(0.025f, 0.025f, 0.025f);
+
+        labels.Add(label);
     }
 
     private Vector3 startMousePosition;

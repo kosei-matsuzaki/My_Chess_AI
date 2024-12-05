@@ -25,7 +25,7 @@ public class Mouse
     // 中心座標からマスのインデックスを取得
     public static int PositionToSquare(Vector3 position) 
     {
-        float file = position.x + 3.5f;
+        float file = position.x - UIManager.boardTransform + 3.5f;
         float rank = position.y + 3.5f;
 
         // ボード外の検知
