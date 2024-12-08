@@ -3,11 +3,31 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public static class GameStatus {
-    public const int InGame = 0;
+    public const int BeforeGame = 0;
+    public const int InGame = 1;
+    public const int AfterGame = 2;
+}
+
+public static class GameResult {
+    public const int None = 0;
     public const int WinnerWhite = 1;
     public const int WinnerBlack = 2;
     public const int Draw = 3;
     public const int Stalemate = 4;
+
+    public static string String(int result) {
+        switch (result) {
+            case WinnerWhite:
+                return "Checkmate! White wins";
+            case WinnerBlack:
+                return "Checkmate! Black wins";
+            case Draw:
+                return "Draw";
+            case Stalemate:
+                return "Draw (stalemate)";
+        }
+        return "";
+    }
 }
 
 public enum PlayColor {
@@ -30,10 +50,10 @@ public class GameSetting : MonoBehaviour
     public string customFen = "";
 
     public GameMode gameMode = GameMode.Human_vs_Human;
-    public AIType opponentAI = AIType.CountMaterialAI;
+    public AIType opponentAI = AIType.AlphaBetaPruningAI;
     public PlayColor colorToPlayForHuman = PlayColor.White;
-    public AIType AI_1 = AIType.CountMaterialAI;
-    public AIType AI_2 = AIType.CountMaterialAI;
+    public AIType AI_1 = AIType.AlphaBetaPruningAI;
+    public AIType AI_2 = AIType.AlphaBetaPruningAI;
     public PlayColor colorToPlayForAI_1 = PlayColor.White;
 
     void Start()
@@ -60,7 +80,7 @@ public class GameSetting : MonoBehaviour
                 Test.MoveCountTest(testcase.Key, testcase.Value);
                 yield return null;
             }
-            Debug.Log("Test finished");
+            Logger.Log("Test finished");
         }
     }
 
@@ -70,8 +90,8 @@ public class GameSetting : MonoBehaviour
     }
 
     public void Result() {
-        if (Board.Status != GameStatus.InGame) {
-            Debug.Log(Board.Status);
+        if (Board.Status == GameStatus.AfterGame) {
+            Logger.Log(GameResult.String(Board.Result));
         } 
     }
 
@@ -90,15 +110,15 @@ public class GameSetting : MonoBehaviour
         }
         // 人対AIの場合
         if (gameMode == GameMode.Human_vs_AI & (Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove))) {
-            AIExecutor.ExecuteSelectedAI(opponentAI);
+            StartCoroutine(AIExecutor.ExecuteSelectedAI(opponentAI));
         }
 
         // AI対AIの場合
         if (gameMode == GameMode.AI_vs_AI) {
             if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) {
-                AIExecutor.ExecuteSelectedAI(AI_1);
+                StartCoroutine(AIExecutor.ExecuteSelectedAI(AI_1));
             } else {
-                AIExecutor.ExecuteSelectedAI(AI_2);
+                StartCoroutine(AIExecutor.ExecuteSelectedAI(AI_2));
             }
         }
     }

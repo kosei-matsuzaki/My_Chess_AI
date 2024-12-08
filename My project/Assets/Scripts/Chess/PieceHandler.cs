@@ -51,6 +51,7 @@ public class PieceHandler : MonoBehaviour
         } else {
             // マスの更新
             selected = false;
+
             Board.RenderBoard(targetSquare, Board.StartSquare, -1);
 
             // 位置の更新

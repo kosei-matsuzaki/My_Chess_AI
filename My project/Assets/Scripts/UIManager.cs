@@ -9,23 +9,31 @@ public class UIManager : MonoBehaviour
     public GameObject buttonPrefab;
     public Transform parentTransform;
 
+    public Color gameStartButtonColor;
     public Color undoButtonColor;
     public Color exportFENButtonColor;
     public Color resetButtonColor;
 
+
+    private Button gameStartButton;
     private Button undoButton;
     private Button exportFENButton;
     private Button resetButton;
 
     void Start()
-    {
-        undoButton = CreateButton("Undo", new Vector2(450, 350), undoButtonColor, Undo);
-        resetButton = CreateButton("Reset", new Vector2(450, 250), resetButtonColor, Reset);
-        exportFENButton = CreateButton("Export FEN", new Vector2(450, 150), exportFENButtonColor, Export);
+    {   
+        gameStartButton = CreateButton("Game Start", new Vector2(450, 350), gameStartButtonColor, GameStart);
+        undoButton = CreateButton("Undo", new Vector2(450, 250), undoButtonColor, Undo);
+        resetButton = CreateButton("Reset", new Vector2(450, 150), resetButtonColor, Reset);
+        exportFENButton = CreateButton("Export", new Vector2(450, 50), exportFENButtonColor, Export);
     }
 
     void OnDestroy()
-    {
+    {   
+        if (gameStartButton != null) 
+        {
+            gameStartButton.onClick.RemoveListener(GameStart);
+        }
         if (undoButton != null)
         {
             undoButton.onClick.RemoveListener(Undo);
@@ -39,7 +47,11 @@ public class UIManager : MonoBehaviour
             resetButton.onClick.RemoveListener(Reset);
         }
     }
-
+    void GameStart() 
+    {
+        Board.Status = GameStatus.InGame;
+    }
+    
     void Undo()
     {
         Board.UnmakeMoveAndRenderPieces();

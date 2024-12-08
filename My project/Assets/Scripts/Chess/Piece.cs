@@ -56,6 +56,10 @@ public class PieceList : IEnumerable<int>
         SquareIndices.Remove(square);
     }
 
+    public int Get(int index) {
+        return SquareIndices[index];
+    }
+
     public IEnumerator<int> GetEnumerator()
     {
         return SquareIndices.GetEnumerator();

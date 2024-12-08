@@ -35,7 +35,7 @@ public class Test
 
         string filePath = @"Assets\Scripts\Test\testcase.txt";
         if (!File.Exists(filePath)) {
-            UnityEngine.Debug.Log("Testcase file not found");
+            Logger.Log("Testcase file not found");
             return null;
         }
 
@@ -66,15 +66,15 @@ public class Test
         // ログ出力
         switch (info.Status) {
             case TestStatus.Failed:
-                UnityEngine.Debug.Log($"Test position: {fen}");
-                UnityEngine.Debug.LogWarning($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
+                Logger.Log($"Test position: {fen}");
+                Logger.Warn($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
                 break;
             case TestStatus.Timeout:
-                UnityEngine.Debug.Log($"Test position: {fen}");
-                UnityEngine.Debug.LogWarning($"Test Timeout | depth: {depth} | move: {info.LastMove}");
+                Logger.Log($"Test position: {fen}");
+                Logger.Warn($"Test Timeout | depth: {depth} | move: {info.LastMove}");
                 break;
             case TestStatus.Succeeded:
-                UnityEngine.Debug.Log($"Test Succeeded | depth: {depth} | totalCount: {info.TotalCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
+                Logger.Log($"Test Succeeded | depth: {depth} | totalCount: {info.TotalCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
                 break;
         }
     }
@@ -119,8 +119,8 @@ public class Test
         {
             StartInfo = new ProcessStartInfo
             {
-                //FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
-                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                //FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

@@ -9,7 +9,8 @@ public static class Board
     public static List<PieceList> PieceLists = new List<PieceList>();
     
     // ゲームの進行状況
-    public static int Status = GameStatus.InGame;
+    public static int Status = GameStatus.BeforeGame;
+    public static int Result = GameResult.None;
     public static bool PlayerInCheck = false;
     public static List<Move> MoveHistory = new List<Move> ();
 
@@ -64,7 +65,7 @@ public static class Board
         LoadPosition(fen);
 
         // ゲームステータスの初期化
-        Status = GameStatus.InGame;
+        Status = GameStatus.BeforeGame;
 
         // 履歴の初期化
         MoveHistory.Clear();
@@ -126,8 +127,10 @@ public static class Board
             BlackQueenSideCastleAvailable
         );
         string fen = FenUtility.PositionToFen(position);
+        Logger.Log($"Exported FEN: {fen}");
 
-        Debug.Log($"Exported FEN: {fen}");
+        ulong hash = ZobristHashing.ComputeHash(0);
+        Logger.Log($"Zobrist Hashing: {hash}");
     }
 
     // レンダリング
@@ -146,6 +149,9 @@ public static class Board
 
     // 手の実行
     public static void MakeMoveAndRenderPieces(Move move) {
+        // ゲームが始まっていなかったら開始する
+        Status = GameStatus.InGame;
+        
         // 盤面の更新
         MakeMove(move);
 
@@ -157,10 +163,11 @@ public static class Board
 
         // ゲームの終了
         if (MoveGenerator.moves.Count == 0) {
+            Status = GameStatus.AfterGame;
             if (PlayerInCheck) {
-                Status = IsWhiteToMove ? GameStatus.WinnerBlack : GameStatus.WinnerWhite;
+                Result = IsWhiteToMove ? GameResult.WinnerBlack : GameResult.WinnerWhite;
             } else {
-                Status = GameStatus.Stalemate;
+                Result = GameResult.Stalemate;
             }
             ResultCallback.Invoke();
         }
