@@ -204,6 +204,7 @@ public class MoveGenerator {
     public static List<Move> GenerateMoves (bool onlyGenerateCaptures = false) {
         moves = new List<Move> ();
         Opponent.ResolveOpponentAttack();
+        
         // チェック状況の更新
         Board.PlayerInCheck = Board.OpponentCheckingPiecesCount > 0 ? true : false;
 
