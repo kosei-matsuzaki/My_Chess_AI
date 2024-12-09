@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Collections;
+using UnityEngine.UIElements;
 
 public enum AIType
 {
@@ -7,12 +8,16 @@ public enum AIType
     AlphaBetaPruningAI,
     CaptureSearchAI,
     EndGameAI,
-    TranspositionAI
+    TranspositionAI,
+    PositionValueAI,
 }
 
 public static class AIExecutor
-{
+{   
+    public static int SearchTime = 3000;
+
     private static bool isExecutingMove = false;
+    public static Move TentativeBestMove;
 
     public static IEnumerator ExecuteSelectedAI(AIType selectedAI)
     {   
@@ -20,44 +25,47 @@ public static class AIExecutor
         if (isExecutingMove) yield break;
         
         isExecutingMove = true;
+        TentativeBestMove = null;
 
         // 前の手の描画を待つ
         yield return null;
 
-        Move move = null;
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        for (int depth = 4; depth < 100; depth++) {
+        for (int depth = 1; depth < 50; depth++) {
             switch (selectedAI)
             {
                 case AIType.RandomAI:
-                    move = RandomAI.SearchMove();
+                    RandomAI.SearchMove();
                     break;
                 case AIType.AlphaBetaPruningAI:
-                    move = AlphaBetaPruningAI.SearchMove(depth);
+                    AlphaBetaPruningAI.SearchMove(depth, stopwatch);
                     break;
                 case AIType.CaptureSearchAI:
-                    move = CaptureSearchAI.SearchMove(depth);
+                    CaptureSearchAI.SearchMove(depth, stopwatch);
                     break;
                 case AIType.EndGameAI:
-                    move = EndGameAI.SearchMove(depth);
+                    EndGameAI.SearchMove(depth, stopwatch);
                     break;
                 case AIType.TranspositionAI:
-                    move = TranspositionAI.SearchMove(depth);
+                    TranspositionAI.SearchMove(depth, stopwatch);
+                    break;
+                case AIType.PositionValueAI:
+                    PositionValueAI.SearchMove(depth, stopwatch);
                     break;
                 default:
                     isExecutingMove = false;
                     yield break;
             }
-            if (stopwatch.ElapsedMilliseconds > 1000) {
-                Logger.Log($"Searched depth: {depth}");
+            if (stopwatch.ElapsedMilliseconds > SearchTime) {
+                Logger.Log($"Searched depth: {depth - 1}");
                 break;
             }
         }
 
         stopwatch.Stop();
 
-        MakeMoveForAI(move);
+        MakeMoveForAI(TentativeBestMove);
 
         isExecutingMove = false;
     }

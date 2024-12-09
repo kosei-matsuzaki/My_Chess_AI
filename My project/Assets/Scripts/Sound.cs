@@ -97,7 +97,7 @@ public static class SoundHelper
         CheckmateSoundCallback.Invoke();
     }
 
-    public static void PlaySound(int type) {
+    public static void PlaySound(MoveType type) {
         switch (type) {
             case MoveType.Invalid:
                 // PlayInvalidMoveSound();

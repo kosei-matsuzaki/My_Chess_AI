@@ -13,9 +13,9 @@ public class Move {
     public readonly bool CacheBlackKingSideCastleAvailable;
     public readonly bool CacheBlackQueenSideCastleAvailable;
     
-    public int Type;
+    public MoveType Type;
 
-    public Move(int moveType, int startSquare, int targetSquare, int targetPiece, int promoteType)
+    public Move(MoveType moveType, int startSquare, int targetSquare, int targetPiece, int promoteType)
     {   
         Type = moveType;
         StartSquare = startSquare;
@@ -32,17 +32,29 @@ public class Move {
 }
 
 
-public static class MoveType {
-    public const int Invalid = 0;
-    public const int SelfMove = 1;
-    public const int Capture = 2;
-    public const int Castle = 3;
-    public const int Promote = 4;
-    public const int CaptureAndPromote = 5;
-    public const int DoublePawn = 6;
-    public const int Enpassant = 7;
-    public const int Check = 8;
-    public const int Checkmate = 9;
+public enum MoveType {
+    Invalid = 0,
+    SelfMove = 1,
+    Capture = 2,
+    Castle = 3,
+    Promote = 4,
+    CaptureAndPromote = 5,
+    DoublePawn = 6,
+    Enpassant = 7,
+    Check = 8,
+    Checkmate = 9
+}
+
+public static class MoveTypeUtils {
+    public static readonly HashSet<MoveType> PromoteType = new HashSet<MoveType> {
+        MoveType.Promote,
+        MoveType.CaptureAndPromote
+    };
+
+    public static readonly HashSet<MoveType> CaptureType = new HashSet<MoveType> {
+        MoveType.Capture,
+        MoveType.CaptureAndPromote,
+    };
 }
 
 

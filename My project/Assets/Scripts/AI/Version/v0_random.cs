@@ -2,10 +2,10 @@ using UnityEngine;
 
 public static class RandomAI
 {   
-    public static Move SearchMove()
+    public static void SearchMove()
     {   
         int randomIndex = Random.Range(0, MoveGenerator.moves.Count);
-        return MoveGenerator.moves[randomIndex];
+        AIExecutor.TentativeBestMove = MoveGenerator.moves[randomIndex];
     }
 }
 

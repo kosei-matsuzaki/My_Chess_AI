@@ -266,14 +266,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   runTest: 0
-  useCustomFen: 0
-  customFen: 3r4/1b2rpk1/p2qpN1p/1p6/4pP1Q/P7/1PP3PP/5R1K w - - 0 1
+  useCustomFen: 1
+  customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
   gameMode: 1
-  opponentAI: 1
-  colorToPlayForHuman: 0
+  opponentAI: 4
+  colorToPlayForHuman: 1
   AI_1: 1
-  AI_2: 0
-  colorToPlayForAI_1: 0
+  AI_2: 4
+  colorToPlayForAI_1: 1
 --- !u!4 &510211790
 Transform:
   m_ObjectHideFlags: 0
@@ -368,6 +368,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   buttonPrefab: {fileID: 3005292521328405136, guid: 26451a59d07052143995f23d03e1acb6, type: 3}
   parentTransform: {fileID: 822811477}
+  gameStartButtonColor: {r: 0.54416966, g: 0.39520293, b: 0.7830189, a: 1}
   undoButtonColor: {r: 0.43137255, g: 0.5403731, b: 0.6901961, a: 1}
   exportFENButtonColor: {r: 0.2239231, g: 0.6415094, b: 0.42567834, a: 1}
   resetButtonColor: {r: 0.8066038, g: 0.55654746, b: 0.33101195, a: 1}

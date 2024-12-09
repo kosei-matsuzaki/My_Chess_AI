@@ -1,22 +1,36 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 public static class AlphaBetaPruningAI
-{
+{   
     private static int DepthToSearch;
+    private static bool stopSearch;
 
-    public static Move SearchMove(int depth)
+    public static void SearchMove(int depth, Stopwatch stopwatch)
     {   
         DepthToSearch = depth;
+        stopSearch = false;
 
-        Move moveToMake;
-        Search(DepthToSearch, int.MinValue, int.MaxValue, out moveToMake);
-        return moveToMake;
-        
+        Move move;
+        Search(stopwatch, DepthToSearch, int.MinValue + 1, int.MaxValue, out move);
+
+        if (move != null) {
+            AIExecutor.TentativeBestMove = move;
+        }
     }
 
-    static int Search(int depth, int alpha, int beta, out Move bestMove)
+    static int Search(Stopwatch stopwatch, int depth, int alpha, int beta, out Move bestMove)
     {   
+        if (stopSearch) {
+            bestMove = null;
+            return 0;
+        }
+
+        if (stopwatch.ElapsedMilliseconds > AIExecutor.SearchTime) {
+            stopSearch = true;
+        }
+
         bestMove = null;
 
         if (depth == 0) {
@@ -38,8 +52,13 @@ public static class AlphaBetaPruningAI
         foreach (Move move in moves)
         {
             Board.MakeMove(move);
-            int evaluation = -Search(depth - 1, -beta, -alpha, out _);
+            int evaluation = -Search(stopwatch, depth - 1, -beta, -alpha, out _);
             Board.UnmakeMove(move);
+
+            if (stopSearch) {
+                bestMove = null;
+                return 0;
+            }
 
             if (evaluation > alpha) {
                 bestMove = move;
@@ -47,7 +66,7 @@ public static class AlphaBetaPruningAI
             }
 
             if (alpha >= beta) {
-                break;
+                return beta;
             }
         }
 

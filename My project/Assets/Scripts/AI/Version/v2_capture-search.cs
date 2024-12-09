@@ -1,26 +1,41 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 public static class CaptureSearchAI
 {   
     private static int DepthToSearch;
 
-    public static Move SearchMove(int depth)
+    private static bool stopSearch;
+
+    public static void SearchMove(int depth, Stopwatch stopwatch)
     {   
         DepthToSearch = depth;
+        stopSearch = false;
 
-        Move moveToMake;
-        Search(DepthToSearch, int.MinValue, int.MaxValue, out moveToMake);
-        return moveToMake;
-        
+        Move move;
+        Search(stopwatch, DepthToSearch, int.MinValue + 1, int.MaxValue, out move);
+
+        if (move != null) {
+            AIExecutor.TentativeBestMove = move;
+        }
     }
 
-    static int Search(int depth, int alpha, int beta, out Move bestMove)
+    static int Search(Stopwatch stopwatch, int depth, int alpha, int beta, out Move bestMove)
     {   
+        if (stopSearch) {
+            bestMove = null;
+            return 0;
+        }
+
+        if (stopwatch.ElapsedMilliseconds > AIExecutor.SearchTime) {
+            stopSearch = true;
+        }
+
         bestMove = null;
 
         if (depth == 0) {
-            return SearchAllCaptures(int.MinValue, int.MaxValue);
+            return SearchAllCaptures(int.MinValue + 1, int.MaxValue);
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
@@ -38,8 +53,13 @@ public static class CaptureSearchAI
         foreach (Move move in moves)
         {
             Board.MakeMove(move);
-            int evaluation = -Search(depth - 1, -beta, -alpha, out _);
+            int evaluation = -Search(stopwatch, depth - 1, -beta, -alpha, out _);
             Board.UnmakeMove(move);
+
+            if (stopSearch) {
+                bestMove = null;
+                return 0;
+            }
 
             if (evaluation > alpha) {
                 bestMove = move;
@@ -47,7 +67,7 @@ public static class CaptureSearchAI
             }
 
             if (alpha >= beta) {
-                break;
+                return beta;
             }
         }
 
@@ -55,24 +75,26 @@ public static class CaptureSearchAI
     }
 
     static int SearchAllCaptures (int alpha, int beta) {
-        List<Move> captureMoves = MoveGenerator.GenerateMoves(onlyGenerateCaptures : true);
-        
-        if (captureMoves.Count == 0) {
-            return Evaluation.Evaluate();
-        }
+        int evaluation = Evaluation.Evaluate();
+        if (evaluation >= beta)
+            return beta;
 
+        alpha = Math.Max(alpha, evaluation);
+
+        List<Move> captureMoves = MoveGenerator.GenerateMoves(onlyGenerateCaptures : true);
         Evaluation.OrderMoves(captureMoves);
 
         foreach(Move captureMove in captureMoves) {
             Board.MakeMove(captureMove);
-            int evaluation = -SearchAllCaptures(-beta, -alpha);
+            evaluation = -SearchAllCaptures(-beta, -alpha);
             Board.UnmakeMove(captureMove);
+            
+            if (evaluation >= beta)
+                return beta;
 
             alpha = Math.Max(alpha, evaluation);
-
-            if (alpha >= beta) 
-                break;
         }
+
         return alpha;
     }
     

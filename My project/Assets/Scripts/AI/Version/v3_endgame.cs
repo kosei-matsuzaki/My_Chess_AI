@@ -1,33 +1,49 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 public static class EndGameAI
 {   
     private static int DepthToSearch;
 
-    public static Move SearchMove(int depth)
+    private static bool stopSearch;
+
+    public static void SearchMove(int depth, Stopwatch stopwatch)
     {   
         DepthToSearch = depth;
+        stopSearch = false;
 
-        Move moveToMake;
-        Search(DepthToSearch, int.MinValue, int.MaxValue, out moveToMake);
-        return moveToMake;
-        
+        Move move;
+        Search(stopwatch, DepthToSearch, int.MinValue + 1, int.MaxValue, out move);
+
+        if (move != null) {
+            AIExecutor.TentativeBestMove = move;
+        }
     }
 
-    static int Search(int depth, int alpha, int beta, out Move bestMove)
+    static int Search(Stopwatch stopwatch, int depth, int alpha, int beta, out Move bestMove)
     {   
+        if (stopSearch) {
+            bestMove = null;
+            return 0;
+        }
+
+        if (stopwatch.ElapsedMilliseconds > AIExecutor.SearchTime) {
+            stopSearch = true;
+        }
+
         bestMove = null;
 
         if (depth == 0) {
             int friendlyKingSquare = Board.PieceLists[Piece.King | BoardHelper.FriendlyColor()].Get(0);
             int opponentKingSquare = Board.PieceLists[Piece.King | BoardHelper.OpponentColor()].Get(0);
-            int endgameWeight = 32 - Board.Square.Count(square => square != Piece.None);
-
-            int eval1 = SearchAllCaptures(int.MinValue, int.MaxValue);
-            int eval2 = ForchKingToCornerEndgameEval(friendlyKingSquare, opponentKingSquare, endgameWeight);
-            return eval1 + eval2;
+            
+            int evaluation = SearchAllCaptures(int.MinValue + 1, int.MaxValue);
+            if (BoardHelper.IsEndGame()) {
+                evaluation += ForchKingToCornerEndgameEval(friendlyKingSquare, opponentKingSquare, BoardHelper.EndGameWeight());
+            }
+            return evaluation;
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
@@ -45,8 +61,13 @@ public static class EndGameAI
         foreach (Move move in moves)
         {
             Board.MakeMove(move);
-            int evaluation = -Search(depth - 1, -beta, -alpha, out _);
+            int evaluation = -Search(stopwatch, depth - 1, -beta, -alpha, out _);
             Board.UnmakeMove(move);
+
+            if (stopSearch) {
+                bestMove = null;
+                return 0;
+            }
 
             if (evaluation > alpha) {
                 bestMove = move;
@@ -54,7 +75,7 @@ public static class EndGameAI
             }
 
             if (alpha >= beta) {
-                break;
+                return beta;
             }
         }
 
@@ -63,10 +84,10 @@ public static class EndGameAI
 
     static int SearchAllCaptures (int alpha, int beta) {
         int evaluation = Evaluation.Evaluate();
+        if (evaluation >= beta)
+            return beta;
 
         alpha = Math.Max(alpha, evaluation);
-        if (alpha >= beta) 
-            return alpha;
 
         List<Move> captureMoves = MoveGenerator.GenerateMoves(onlyGenerateCaptures : true);
         Evaluation.OrderMoves(captureMoves);
@@ -75,12 +96,13 @@ public static class EndGameAI
             Board.MakeMove(captureMove);
             evaluation = -SearchAllCaptures(-beta, -alpha);
             Board.UnmakeMove(captureMove);
+            
+            if (evaluation >= beta)
+                return beta;
 
             alpha = Math.Max(alpha, evaluation);
-
-            if (alpha >= beta) 
-                break;
         }
+
         return alpha;
     }
 

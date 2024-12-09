@@ -6,7 +6,11 @@ public static class Board
 {    
     // ボード・ピース管理配列
     public static int[] Square = new int[64];
+    public static int RemainingPieceCount = 0;
     public static List<PieceList> PieceLists = new List<PieceList>();
+
+    // 評価値
+    public static int[] EvaluationValue = new int[2];
     
     // ゲームの進行状況
     public static int Status = GameStatus.BeforeGame;
@@ -86,6 +90,7 @@ public static class Board
     public static void LoadPosition (string fen) {
         // ボード・ピース管理配列の初期化
         Square = new int[64];
+        RemainingPieceCount = 0;
         PieceLists.Clear();
         for (int i = 0; i < 32; i++)
         {
@@ -101,6 +106,7 @@ public static class Board
 
             if (piece != Piece.None) {
                 Square[squareIndex] = piece;
+                RemainingPieceCount ++;
                 PieceLists[piece].AddPieceAtSquare(squareIndex);
             }
         }
@@ -218,96 +224,47 @@ public static class Board
         }
 
         switch(move.Type) {
-            case MoveType.Enpassant: // ポーンの移動 & 相手のダブルポーンを削除
+            case MoveType.Enpassant: // 特別なキャプチャ
 
                 int direction = IsWhiteToMove ? -1 : 1;
 
-                // 相手のダブルポーンの削除
                 BoardHelper.UpdateSquare(targetSquare + 8 * direction, Piece.None);
                 PieceLists[Piece.Pawn | BoardHelper.OpponentColor()].RemovePieceAtSquare(targetSquare + 8 * direction);
+                Evaluation.UpdateEvaluationValue(targetSquare + 8 * direction, Piece.Pawn, BoardHelper.OpponentColor(), Evaluation.Delete);
 
-                // ポーンの移動元
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // ポーンの移動先
-                BoardHelper.UpdateSquare(targetSquare, pieceToMove);
-                PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
+                RemainingPieceCount --;
 
                 break;
 
-            case MoveType.DoublePawn: // ポーンの移動 & アンパサン対象の更新
-
-                // ポーンの移動元
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // ポーンの移動先
-                BoardHelper.UpdateSquare(targetSquare, pieceToMove);
-                PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
-
-                // アンパサン対象の更新
+            case MoveType.DoublePawn: // アンパサン対象の更新
                 EnPassantTargetSquare = (startSquare + targetSquare) / 2;
 
                 break;
-            
-            case MoveType.Promote: // 移動元の削除 & プロモーションした駒の追加
 
-                // 移動元の削除
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // プロモーションした駒の追加
-                BoardHelper.UpdateSquare(targetSquare, pieceToPromote | ColorToMove);
-                PieceLists[pieceToPromote].AddPieceAtSquare(targetSquare);
-                break;
-
-            case MoveType.CaptureAndPromote: // 移動元の削除 & キャプチャした駒の削除 & プロモーションした駒の追加
-
-                // 移動元の削除
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // キャプチャした駒の削除
-                PieceLists[pieceToCapture].RemovePieceAtSquare(targetSquare);
-
-                // プロモーションした駒の追加
-                BoardHelper.UpdateSquare(targetSquare, pieceToPromote | ColorToMove);
-                PieceLists[pieceToPromote].AddPieceAtSquare(targetSquare);
-
-                break;
-
-            case MoveType.Castle: // キングの移動 & ルークの移動 & キャスリング状況の更新
-
-                // キングの移動元
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // キングの移動先
-                BoardHelper.UpdateSquare(targetSquare, pieceToMove);
-                PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
-
-
+            case MoveType.Castle: // ルークの移動 & キャスリング状況の更新
                 if (BoardHelper.File(targetSquare) == 6) { // King Side Castle
 
                     // ルークの移動元
                     BoardHelper.UpdateSquare(targetSquare + 1, Piece.None);
                     PieceLists[Piece.Rook | BoardHelper.FriendlyColor()].RemovePieceAtSquare(targetSquare + 1);
+                    Evaluation.UpdateEvaluationValue(targetSquare + 1, Piece.Rook, BoardHelper.FriendlyColor(), Evaluation.Delete);
 
                     // ルークの移動先
                     BoardHelper.UpdateSquare(targetSquare - 1, Piece.Rook | ColorToMove);
                     PieceLists[Piece.Rook | BoardHelper.FriendlyColor()].AddPieceAtSquare(targetSquare - 1);
+                    Evaluation.UpdateEvaluationValue(targetSquare - 1, Piece.Rook, BoardHelper.FriendlyColor(), Evaluation.Add);
 
                 } else { // Queen Side castle
 
                     // ルークの移動元
                     BoardHelper.UpdateSquare(targetSquare - 2, Piece.None);
-                    PieceLists[Piece.Rook | BoardHelper.FriendlyColor()].RemovePieceAtSquare(targetSquare -2);
+                    PieceLists[Piece.Rook | BoardHelper.FriendlyColor()].RemovePieceAtSquare(targetSquare - 2);
+                    Evaluation.UpdateEvaluationValue(targetSquare - 2, Piece.Rook, BoardHelper.FriendlyColor(), Evaluation.Delete);
                     
                     // ルークの移動先
                     BoardHelper.UpdateSquare(targetSquare + 1, Piece.Rook | ColorToMove);
                     PieceLists[Piece.Rook | BoardHelper.FriendlyColor()].AddPieceAtSquare(targetSquare + 1);
-
+                    Evaluation.UpdateEvaluationValue(targetSquare + 1, Piece.Rook, BoardHelper.FriendlyColor(), Evaluation.Add);
                 }
 
                 // キャスリング状況の更新
@@ -320,7 +277,7 @@ public static class Board
                 }
                 break;
 
-            case MoveType.Capture: // 駒の移動 & キャプチャした駒の削除 & キャスリング状況の更新
+            case MoveType.Capture: // キャスリング状況の更新
                 
                 // キャスリング状況の更新
                 if (Piece.IsType(pieceToCapture, Piece.Rook)) {
@@ -340,32 +297,38 @@ public static class Board
                 }
                 UpdateCastlingAvailable(startSquare);
 
-                // 移動元の削除
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // キャプチャした駒の削除
-                PieceLists[pieceToCapture].RemovePieceAtSquare(targetSquare);
-
-                // プロモーションした駒の追加
-                BoardHelper.UpdateSquare(targetSquare, pieceToMove);
-                PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
 
                 break;
 
-            default: // 駒の移動 & キャスリング状況の更新
+            default: // キャスリング状況の更新
 
                 // キャスリング状況の更新
                 UpdateCastlingAvailable(startSquare);
-
-                // 移動元
-                BoardHelper.UpdateSquare(startSquare, Piece.None);
-                PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
-
-                // 移動先
-                BoardHelper.UpdateSquare(targetSquare, pieceToMove);
-                PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
                 break;
+        }
+
+        // 移動元
+        BoardHelper.UpdateSquare(startSquare, Piece.None);
+        PieceLists[pieceToMove].RemovePieceAtSquare(startSquare);
+        Evaluation.UpdateEvaluationValue(startSquare, pieceToMove, BoardHelper.FriendlyColor(), Evaluation.Delete);
+
+        // 移動先
+        if (move.Type == MoveType.Promote || move.Type == MoveType.CaptureAndPromote) {
+            BoardHelper.UpdateSquare(targetSquare, pieceToPromote | ColorToMove);
+            PieceLists[pieceToPromote].AddPieceAtSquare(targetSquare);
+            Evaluation.UpdateEvaluationValue(targetSquare, pieceToPromote, BoardHelper.FriendlyColor(), Evaluation.Add);
+        } else {
+            BoardHelper.UpdateSquare(targetSquare, pieceToMove);
+            PieceLists[pieceToMove].AddPieceAtSquare(targetSquare);
+            Evaluation.UpdateEvaluationValue(targetSquare, pieceToMove, BoardHelper.FriendlyColor(), Evaluation.Add);
+        }
+
+        // キャプチャ(アンパサン以外)
+        if (MoveTypeUtils.CaptureType.Contains(move.Type)) {
+            PieceLists[pieceToCapture].RemovePieceAtSquare(targetSquare);
+            Evaluation.UpdateEvaluationValue(targetSquare, pieceToCapture, BoardHelper.OpponentColor(), Evaluation.Delete);
+
+            RemainingPieceCount --;
         }
 
         // 手番の更新
@@ -426,6 +389,8 @@ public static class Board
                 BoardHelper.UpdateSquare(targetSquare + 8 * direction, Piece.Pawn | BoardHelper.OpponentColor());
                 PieceLists[Piece.Pawn | BoardHelper.OpponentColor()].AddPieceAtSquare(targetSquare + 8 * direction);
 
+                RemainingPieceCount ++;
+
                 break;
 
             case MoveType.Promote: // ポーンの移動元の復元 & プロモーションした駒の削除
@@ -452,6 +417,8 @@ public static class Board
                 // キャプチャした駒の復元
                 BoardHelper.UpdateSquare(targetSquare, pieceToRevive);
                 PieceLists[pieceToRevive].AddPieceAtSquare(targetSquare);
+
+                RemainingPieceCount ++;
 
                 break;
 
@@ -500,6 +467,9 @@ public static class Board
                 // 駒の移動元の復元
                 BoardHelper.UpdateSquare(startSquare, pieceToUnmake);
                 PieceLists[pieceToUnmake].AddPieceAtSquare(startSquare);
+
+                RemainingPieceCount ++;
+                
                 break;
                 
             default: // 駒の移動
@@ -576,5 +546,13 @@ public static class BoardHelper {
     
     public static bool IllegalSquare(int square) {
         return 0 > square || square > 63;
+    }
+
+    public static bool IsEndGame() {
+        return Board.RemainingPieceCount < 10;
+    }
+
+    public static int EndGameWeight() {
+        return 30 - Board.RemainingPieceCount;
     }
 }
