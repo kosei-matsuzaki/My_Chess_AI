@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 public static class TranspositionTable
 {
     private static Entry[] transPositionTable;
+    private static int uniqueEntriesCount = 0;
 
     static TranspositionTable()
     {   
@@ -31,6 +32,11 @@ public static class TranspositionTable
     public static void StoreEvaluation(int depth, int plyFromRoot, int value, int flag, Move move)
     {
         int entryKey = (int)(Board.ZobristKey % (ulong)transPositionTable.Length);
+        if (transPositionTable[entryKey].ZobristKey != Board.ZobristKey)
+        {
+            uniqueEntriesCount++; // Increment if storing a unique entry
+        }
+
         transPositionTable[entryKey] = new Entry
         {
             ZobristKey = Board.ZobristKey,
@@ -82,5 +88,10 @@ public static class TranspositionTable
         }
 
         return false;
+    }
+
+    public static double GetOccupancyRate()
+    {
+        return (double)uniqueEntriesCount / transPositionTable.Length;
     }
 }

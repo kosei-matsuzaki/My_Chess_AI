@@ -1,8 +1,4 @@
-using System.Diagnostics;
 using System.Collections;
-using UnityEngine.UIElements;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Threading;
 
@@ -65,7 +61,7 @@ public static class AIExecutor
 
         yield return null;
         
-        Logger.Log($"Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, TranspositionFound: {searchInfo.TranspositionFound}, Evaluation: {searchInfo.Evaluation}");
+        Logger.Log($"Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, Transposition found: {searchInfo.TranspositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.Evaluation}");
         MakeMoveForAI(searchInfo.BestMove);
 
         isExecutingMove = false;
