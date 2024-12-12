@@ -63,8 +63,9 @@ public static class Utility {
     }
 
     public static string FromMoveToString(Move move) {
+        MoveHelper.IsPromote(move.MoveFlag, out int PromotePieceType);
         string startSquare = FromSquareIndexToString(move.StartSquare, Piece.None);
-        string endSquare = FromSquareIndexToString(move.TargetSquare, move.PromotePieceType);
+        string endSquare = FromSquareIndexToString(move.TargetSquare, PromotePieceType);
         return startSquare + endSquare;
     }
 }
@@ -152,7 +153,7 @@ public static class FenUtility {
         // アンパサン対象
         string enPassant = fen.Split(' ')[3];
         if (enPassant == "-") {
-            enPassantTargetSquare = -1;
+            enPassantTargetSquare = 0;
         } else {
             enPassantTargetSquare = Utility.FromStringToSquareIndex(enPassant);
         }
@@ -209,7 +210,7 @@ public static class FenUtility {
 
         // En passant target square
         fen.Append(' ');
-        fen.Append(position.EnPassantTargetSquare == -1 
+        fen.Append(position.EnPassantTargetSquare == 0
             ? "-" 
             : Utility.FromSquareIndexToString(position.EnPassantTargetSquare, Piece.None));
 
@@ -249,9 +250,6 @@ public class ZobristHashing
     private static readonly int blackKingSideCastleKey = 3;
     private static readonly int blackQueenSideCastleKey = 4;
 
-
-    private static readonly ulong[] ZobristDepthTable = new ulong[100];
-    
     private static readonly Random Random = new Random();
 
     static ZobristHashing()
@@ -267,13 +265,9 @@ public class ZobristHashing
         for (int index = 0; index < 5; index++) {
             ZobristInfoTable[index] = GenerateRandomUlong();
         }
-        
-        for (int index = 0; index < ZobristDepthTable.Length; index++) {
-            ZobristDepthTable[index] = GenerateRandomUlong();
-        }
     }
 
-    public static ulong ComputeHash(int depth)
+    public static ulong ComputeHash()
     {
         ulong hash = 0;
 
@@ -295,10 +289,167 @@ public class ZobristHashing
         if (Board.WhiteQueenSideCastleAvailable) hash ^= ZobristInfoTable[whiteQueenSideCastleKey];
         if (Board.BlackKingSideCastleAvailable) hash ^= ZobristInfoTable[blackKingSideCastleKey];
         if (Board.BlackQueenSideCastleAvailable) hash ^= ZobristInfoTable[blackQueenSideCastleKey];
-
-        hash ^= ZobristDepthTable[depth];
         
         return hash;
+    }
+
+    // ハッシュの更新はボード更新後に行う
+    public static ulong UpdateHash(ulong currentHash, int startPiece, Move move)
+    {   
+        int pieceMoved = PieceToZobristKey[startPiece];
+
+        switch (move.MoveFlag) {
+            case Move.NoFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+
+            case Move.CaptureFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
+
+                // キャプチャ
+                int pieceCaptured = PieceToZobristKey[move.TargetPiece];
+                currentHash ^= ZobristSquareTable[pieceCaptured, move.TargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+            
+            case Move.EnPassantCaptureFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
+
+                // キャプチャ
+                int pieceEnpassantCaptured = PieceToZobristKey[Piece.Pawn | BoardHelper.OpponentColor()];
+                currentHash ^= ZobristSquareTable[pieceEnpassantCaptured, move.CacheEnPassantTargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+            
+            case Move.DoublePawnFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                currentHash ^= ZobristSquareTable[enPassantZobristKey, Board.EnPassantTargetSquare];
+                break;
+
+            case Move.PromoteToBishopFlag:
+            case Move.PromoteToKnightFlag:
+            case Move.PromoteToRookFlag:
+            case Move.PromoteToQueenFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                int piecePromoted = PieceToZobristKey[MoveHelper.PromotePieceTypeByFlag(move.MoveFlag) | Board.ColorToMove];
+                currentHash ^= ZobristSquareTable[piecePromoted, move.TargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+
+            case Move.PromoteToBishopFlag | Move.CaptureFlag:
+            case Move.PromoteToKnightFlag | Move.CaptureFlag:
+            case Move.PromoteToRookFlag | Move.CaptureFlag:
+            case Move.PromoteToQueenFlag | Move.CaptureFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                piecePromoted = PieceToZobristKey[MoveHelper.PromotePieceTypeByFlag(move.MoveFlag) | Board.ColorToMove];
+                currentHash ^= ZobristSquareTable[piecePromoted, move.TargetSquare];
+
+                // キャプチャ
+                pieceCaptured = PieceToZobristKey[move.TargetPiece];
+                currentHash ^= ZobristSquareTable[pieceCaptured, move.TargetSquare];
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+
+            case Move.CastleFlag:
+                // 移動元
+                currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
+
+                // 移動先
+                currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
+
+                // キャスリング
+                int pieceCastled = PieceToZobristKey[Piece.Rook | BoardHelper.FriendlyColor()];
+                if (BoardHelper.File(move.TargetSquare) == 6) 
+                {
+                    // ルークの移動元
+                    currentHash ^= ZobristSquareTable[pieceCastled, move.TargetSquare + 1];
+                    // ルークの移動先
+                    currentHash ^= ZobristSquareTable[pieceCastled, move.TargetSquare - 1];
+                } else 
+                {
+                    // ルークの移動元
+                    currentHash ^= ZobristSquareTable[pieceCastled, move.TargetSquare - 2];
+                    // ルークの移動先
+                    currentHash ^= ZobristSquareTable[pieceCastled, move.TargetSquare + 1];
+                }
+
+                // アンパサン対象
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                    currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
+                }
+                break;
+        }
+
+        // キャスリング条件の更新
+        if (Board.WhiteKingSideCastleAvailable != move.CacheWhiteKingSideCastleAvailable)
+        {
+            currentHash ^= ZobristInfoTable[whiteKingSideCastleKey];
+        }
+        if (Board.WhiteQueenSideCastleAvailable != move.CacheWhiteQueenSideCastleAvailable)
+        {
+            currentHash ^= ZobristInfoTable[whiteQueenSideCastleKey];
+        }
+        if (Board.BlackKingSideCastleAvailable != move.CacheBlackKingSideCastleAvailable)
+        {
+            currentHash ^= ZobristInfoTable[blackKingSideCastleKey];
+        }
+        if (Board.BlackQueenSideCastleAvailable != move.CacheBlackQueenSideCastleAvailable)
+        {
+            currentHash ^= ZobristInfoTable[blackQueenSideCastleKey];
+        }
+
+        // 手番の更新
+        currentHash ^= ZobristInfoTable[isWhiteToMoveKey];
+
+        return currentHash;
     }
 
     private static ulong GenerateRandomUlong()

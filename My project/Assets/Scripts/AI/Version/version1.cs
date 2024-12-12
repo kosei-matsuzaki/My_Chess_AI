@@ -1,45 +1,47 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 
-public static class PositionValueAI
+public static class V1
 {   
-    private static int DepthToSearch;
-    private static bool stopSearch;
-    private static Dictionary<ulong, int> TranspositionTable;
-    private static Dictionary<ulong, int> TranspositionTableForCapture;
+    private static int searchedDepth = 0;
+    private static int searchedPosition = 0;
+    private static int transpositionFound = 0;
+    private static int bestEvaluationThisIteration = 0;
+    private static Move bestMoveThisIteration;
 
-    
-    public static void SearchMove(int depth, Stopwatch stopwatch)
+    public static SearchInfo StartSearch()
     {   
-        DepthToSearch = depth;
-        stopSearch = false;
-        
-        TranspositionTable = new Dictionary<ulong, int>();
-        TranspositionTableForCapture = new Dictionary<ulong, int>();
-        
-        Move move;
-        Search(stopwatch, DepthToSearch, int.MinValue + 1, int.MaxValue, out move);
+        searchedDepth = 0;
+        searchedPosition = 0;
+        transpositionFound = 0;
+        bestEvaluationThisIteration = 0;
+        bestMoveThisIteration = Move.NullMove;
 
-        if (move != null) {
-            AIExecutor.TentativeBestMove = move;
+        for (int depth = 1; depth < 50; depth++) {
+            Search(depth, 0, int.MinValue + 1, int.MaxValue);
+            searchedDepth = depth;
+            if (AIExecutor.SearchCancelled) {
+                break;
+            }
         }
+
+        return new SearchInfo(searchedDepth, searchedPosition, transpositionFound, bestEvaluationThisIteration, bestMoveThisIteration);
     }
 
-    static int Search(Stopwatch stopwatch, int depth, int alpha, int beta, out Move bestMove)
+    static int Search(int depth, int plyFromRoot, int alpha, int beta)
     {   
-        if (stopSearch) {
-            bestMove = null;
+        if (AIExecutor.SearchCancelled) {
             return 0;
         }
 
-        if (stopwatch.ElapsedMilliseconds > AIExecutor.SearchTime) {
-            stopSearch = true;
+        searchedPosition ++;
+
+        if (plyFromRoot > 0) {
+            if (TranspositionTable.TryLookUpEvaluation(depth, plyFromRoot, alpha, beta, out int eval)) {
+                transpositionFound ++;
+                return eval;
+            }
         }
-
-        bestMove = null;
-
         if (depth == 0) {
             int friendlyKingSquare = Board.PieceLists[Piece.King | BoardHelper.FriendlyColor()].Get(0);
             int opponentKingSquare = Board.PieceLists[Piece.King | BoardHelper.OpponentColor()].Get(0);
@@ -54,51 +56,50 @@ public static class PositionValueAI
         List<Move> moves = MoveGenerator.GenerateMoves();
         if (moves.Count == 0) {
             if (Board.PlayerInCheck) {
-                return Evaluation.negativeInfinity + DepthToSearch - depth; // 最短のチェックメイトを目指す
+                return Evaluation.negativeInfinity + plyFromRoot; // 最短のチェックメイトを目指す
             } else {
                 return 0;
             }
         }
 
-        ulong position = ZobristHashing.ComputeHash(depth);
-        if (TranspositionTable.TryGetValue(position, out int value) & depth != DepthToSearch) {
-            return value;
-        }
 
-        Evaluation.OrderMoves(moves); 
-        bestMove = moves[0];
+        Move searchThisMoveFirst = plyFromRoot == 0 ? bestMoveThisIteration : Move.NullMove;
+        Evaluation.OrderMoves(moves, searchThisMoveFirst); 
 
-        foreach (Move move in moves)
+        int evalFlag = TranspositionTable.UpperBoundFlag;
+        Move bestMoveInCurrentSearch = Move.NullMove;
+
+        for (int i = 0; i < moves.Count; i++)
         {
-            Board.MakeMove(move);
-            int evaluation = -Search(stopwatch, depth - 1, -beta, -alpha, out _);
-            Board.UnmakeMove(move);
+            Board.MakeMove(moves[i]);
+            int evaluation = -Search(depth - 1, plyFromRoot + 1, -beta, -alpha);
+            Board.UnmakeMove(moves[i]);
 
-            if (stopSearch) {
-                bestMove = null;
+            if (AIExecutor.SearchCancelled) {
                 return 0;
             }
 
             if (evaluation > alpha) {
-                bestMove = move;
                 alpha = evaluation;
+                evalFlag = TranspositionTable.ExactFlag;
+                bestMoveInCurrentSearch = moves[i];
+                if (plyFromRoot == 0) {
+                    bestMoveThisIteration = moves[i];
+                    bestEvaluationThisIteration = evaluation;
+                }
             }
 
             if (alpha >= beta) {
+                TranspositionTable.StoreEvaluation(depth, plyFromRoot, beta, TranspositionTable.LowerBoundFlag, moves[i]);
                 return beta;
             }
         }
 
-        TranspositionTable[position] = alpha;
+        TranspositionTable.StoreEvaluation(depth, plyFromRoot, alpha, evalFlag, bestMoveInCurrentSearch);
         return alpha;
     }
 
     static int SearchAllCaptures (int alpha, int beta) {
-        ulong position = ZobristHashing.ComputeHash(0);
-        if (TranspositionTableForCapture.TryGetValue(position, out int value)) {
-            return value;
-        }
-
         int evaluation = Evaluation.EvaluateWithPosition();
         if (evaluation >= beta)
             return beta;
@@ -106,7 +107,7 @@ public static class PositionValueAI
         alpha = Math.Max(alpha, evaluation);
 
         List<Move> captureMoves = MoveGenerator.GenerateMoves(onlyGenerateCaptures : true);
-        Evaluation.OrderMoves(captureMoves);
+        Evaluation.OrderMoves(captureMoves, Move.NullMove);
 
         foreach(Move captureMove in captureMoves) {
             Board.MakeMove(captureMove);
@@ -118,8 +119,6 @@ public static class PositionValueAI
 
             alpha = Math.Max(alpha, evaluation);
         }
- 
-        TranspositionTableForCapture[position] = alpha;
 
         return alpha;
     }

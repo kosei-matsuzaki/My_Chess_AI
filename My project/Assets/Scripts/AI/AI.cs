@@ -1,71 +1,72 @@
 using System.Diagnostics;
 using System.Collections;
 using UnityEngine.UIElements;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Threading;
 
 public enum AIType
 {
-    RandomAI,
-    AlphaBetaPruningAI,
-    CaptureSearchAI,
-    EndGameAI,
-    TranspositionAI,
-    PositionValueAI,
+    V1,
 }
+
+public struct SearchInfo {
+    public readonly int SearchedDepth;
+    public readonly int PositionSearched;
+    public readonly int TranspositionFound;
+    public readonly int Evaluation;
+    public readonly Move BestMove;
+
+    public SearchInfo(int searchedDepth, int positionSearched, int transpositionFound, int evaluation, Move bestMove) {
+        SearchedDepth = searchedDepth;
+        PositionSearched = positionSearched;
+        TranspositionFound = transpositionFound;
+        Evaluation = evaluation;
+        BestMove = bestMove;
+    }
+}
+
 
 public static class AIExecutor
 {   
-    public static int SearchTime = 3000;
+    public const int MaxSearchTime = 3000;
+    public static bool SearchCancelled = false;
+    private static SearchInfo searchInfo;
 
     private static bool isExecutingMove = false;
-    public static Move TentativeBestMove;
 
-    public static IEnumerator ExecuteSelectedAI(AIType selectedAI)
+    public static IEnumerator FindMove(AIType selectedAI)
     {   
         // 実行中に次の手を進めない
         if (isExecutingMove) yield break;
         
         isExecutingMove = true;
-        TentativeBestMove = null;
-
+    
         // 前の手の描画を待つ
         yield return null;
 
-        Stopwatch stopwatch = Stopwatch.StartNew();
+        SearchCancelled = false;
 
-        for (int depth = 1; depth < 50; depth++) {
-            switch (selectedAI)
-            {
-                case AIType.RandomAI:
-                    RandomAI.SearchMove();
-                    break;
-                case AIType.AlphaBetaPruningAI:
-                    AlphaBetaPruningAI.SearchMove(depth, stopwatch);
-                    break;
-                case AIType.CaptureSearchAI:
-                    CaptureSearchAI.SearchMove(depth, stopwatch);
-                    break;
-                case AIType.EndGameAI:
-                    EndGameAI.SearchMove(depth, stopwatch);
-                    break;
-                case AIType.TranspositionAI:
-                    TranspositionAI.SearchMove(depth, stopwatch);
-                    break;
-                case AIType.PositionValueAI:
-                    PositionValueAI.SearchMove(depth, stopwatch);
-                    break;
-                default:
-                    isExecutingMove = false;
-                    yield break;
-            }
-            if (stopwatch.ElapsedMilliseconds > SearchTime) {
-                Logger.Log($"Searched depth: {depth - 1}");
+        switch (selectedAI)
+        {
+            case AIType.V1:
+                Task.Run(() => {
+                    searchInfo = V1.StartSearch();
+                });
                 break;
-            }
-        }
+            default:
+                isExecutingMove = false;
+                yield break;
+        } 
 
-        stopwatch.Stop();
+        Thread.Sleep(MaxSearchTime);
+        SearchCancelled = true;
 
-        MakeMoveForAI(TentativeBestMove);
+        yield return null;
+        
+        Logger.Log($"Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, TranspositionFound: {searchInfo.TranspositionFound}, Evaluation: {searchInfo.Evaluation}");
+        MakeMoveForAI(searchInfo.BestMove);
 
         isExecutingMove = false;
     }
@@ -76,6 +77,6 @@ public static class AIExecutor
 
         Board.MakeMoveAndRenderPieces(move);
 
-        SoundHelper.PlaySound(move.Type);
+        SoundHelper.PlaySound(move.MoveFlag);
     }
 }

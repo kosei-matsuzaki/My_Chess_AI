@@ -36,7 +36,7 @@ public class PieceHandler : MonoBehaviour
         Move move = MoveGenerator.FindMove(startSquare, targetSquare);
         
         // 移動先が有効かの判定
-        if (move.Type == MoveType.Invalid)
+        if (MoveHelper.IsNull(move))
         {
             // 無効な手の場合、ピースを元に戻す
             transform.position = originalPosition;
@@ -58,7 +58,7 @@ public class PieceHandler : MonoBehaviour
             Board.MakeMoveAndRenderPieces(move);
 
             // 音の再生
-            SoundHelper.PlaySound(move.Type);
+            SoundHelper.PlaySound(move.MoveFlag);
         }
 
         return;

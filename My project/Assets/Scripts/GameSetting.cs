@@ -50,10 +50,10 @@ public class GameSetting : MonoBehaviour
     public string customFen = "";
 
     public GameMode gameMode = GameMode.Human_vs_Human;
-    public AIType opponentAI = AIType.AlphaBetaPruningAI;
+    public AIType opponentAI = AIType.V1;
     public PlayColor colorToPlayForHuman = PlayColor.White;
-    public AIType AI_1 = AIType.AlphaBetaPruningAI;
-    public AIType AI_2 = AIType.AlphaBetaPruningAI;
+    public AIType AI_1 = AIType.V1;
+    public AIType AI_2 = AIType.V1;
     public PlayColor colorToPlayForAI_1 = PlayColor.White;
 
     void Start()
@@ -110,15 +110,15 @@ public class GameSetting : MonoBehaviour
         }
         // 人対AIの場合
         if (gameMode == GameMode.Human_vs_AI & (Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove))) {
-            StartCoroutine(AIExecutor.ExecuteSelectedAI(opponentAI));
+            StartCoroutine(AIExecutor.FindMove(opponentAI));
         }
 
         // AI対AIの場合
         if (gameMode == GameMode.AI_vs_AI) {
             if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) {
-                StartCoroutine(AIExecutor.ExecuteSelectedAI(AI_1));
+                StartCoroutine(AIExecutor.FindMove(AI_1));
             } else {
-                StartCoroutine(AIExecutor.ExecuteSelectedAI(AI_2));
+                StartCoroutine(AIExecutor.FindMove(AI_2));
             }
         }
     }

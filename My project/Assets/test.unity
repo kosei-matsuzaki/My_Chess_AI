@@ -269,10 +269,10 @@ MonoBehaviour:
   useCustomFen: 1
   customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
   gameMode: 1
-  opponentAI: 4
-  colorToPlayForHuman: 1
-  AI_1: 1
-  AI_2: 4
+  opponentAI: 0
+  colorToPlayForHuman: 0
+  AI_1: 0
+  AI_2: 0
   colorToPlayForAI_1: 1
 --- !u!4 &510211790
 Transform:

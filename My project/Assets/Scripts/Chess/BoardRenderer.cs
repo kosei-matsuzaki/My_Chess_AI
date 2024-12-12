@@ -87,7 +87,7 @@ public class BoardRenderer: MonoBehaviour {
             }
         } 
         // 移動候補地
-        else if (move.Type != MoveType.Invalid) {
+        else if (!MoveHelper.IsNull(move)) {
             if (BoardHelper.IsLightSquare(square)) {
                 return movableLightCol;
             } else {

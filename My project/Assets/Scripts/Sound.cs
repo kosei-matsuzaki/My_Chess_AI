@@ -11,8 +11,6 @@ public class Sound: MonoBehaviour {
         SoundHelper.CaptureSoundCallback += PlayCaptureSound;
         SoundHelper.CastleSoundCallback += PlayCastleSound;
         SoundHelper.PromoteSoundCallback += PlayPromoteSound;
-        SoundHelper.CheckSoundCallback += PlayCheckSound;
-        SoundHelper.CheckmateSoundCallback += PlayCheckmateSound;
 
         audioSource = GetComponent<AudioSource>();
     }
@@ -23,8 +21,6 @@ public class Sound: MonoBehaviour {
         SoundHelper.CaptureSoundCallback -= PlayCaptureSound;
         SoundHelper.CastleSoundCallback -= PlayCastleSound;
         SoundHelper.PromoteSoundCallback -= PlayPromoteSound;
-        SoundHelper.CheckSoundCallback -= PlayCheckSound;
-        SoundHelper.CheckmateSoundCallback -= PlayCheckmateSound;
     }
 
     void PlayInvalidMoveSound() {
@@ -66,8 +62,6 @@ public static class SoundHelper
     public static event Action CaptureSoundCallback;
     public static event Action CastleSoundCallback;
     public static event Action PromoteSoundCallback;
-    public static event Action CheckSoundCallback;
-    public static event Action CheckmateSoundCallback;
 
     private static void PlayInvalidMoveSound() {
         InvalidMoveSoundCallback.Invoke();
@@ -89,45 +83,27 @@ public static class SoundHelper
         PromoteSoundCallback.Invoke();
     }
 
-    private static void PlayCheckSound() {
-        CheckSoundCallback.Invoke();
-    }
-
-    private static void PlayCheckmateSound() {
-        CheckmateSoundCallback.Invoke();
-    }
-
-    public static void PlaySound(MoveType type) {
+    public static void PlaySound(int type) {
         switch (type) {
-            case MoveType.Invalid:
-                // PlayInvalidMoveSound();
-                break;
-            case MoveType.SelfMove:
-                PlaySelfMoveSound();
-                break;
-            case MoveType.Capture:
+            case Move.CaptureFlag:
+            case Move.EnPassantCaptureFlag:
+            case Move.PromoteToBishopFlag | Move.CaptureFlag:
+            case Move.PromoteToKnightFlag | Move.CaptureFlag:
+            case Move.PromoteToRookFlag | Move.CaptureFlag:
+            case Move.PromoteToQueenFlag | Move.CaptureFlag:
                 PlayCaptureSound();
                 break;
-            case MoveType.Castle:
+            case Move.CastleFlag:
                 PlayCastleSound();
                 break;
-            case MoveType.Promote:
+            case Move.PromoteToBishopFlag:
+            case Move.PromoteToKnightFlag:
+            case Move.PromoteToRookFlag:
+            case Move.PromoteToQueenFlag:
                 PlayPromoteSound();
                 break;
-            case MoveType.CaptureAndPromote:
-                PlayCaptureSound();
-                break;
-            case MoveType.DoublePawn:
+            default:
                 PlaySelfMoveSound();
-                break;
-            case MoveType.Enpassant:
-                PlayCaptureSound();
-                break;
-            case MoveType.Check:
-                PlayCheckSound();
-                break;
-            case MoveType.Checkmate:
-                PlayCheckmateSound();
                 break;
         }
     }
