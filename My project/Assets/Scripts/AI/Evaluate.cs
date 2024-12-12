@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 
-public static class Evaluation {
+public static class Evaluation 
+{
     const int pawnValue = 100;
     const int knightValue = 320;
     const int bishopValue = 330;
@@ -8,7 +9,8 @@ public static class Evaluation {
     const int queenValue = 900;
     const int kingValue = 20000;
 
-    static readonly int[,] pawnPositionScoreTable = {
+    static readonly int[,] pawnPositionScoreTable = 
+    {
         {  0,  0,  0,  0,  0,  0,  0,  0 },
         { 50, 50, 50, 50, 50, 50, 50, 50 },
         { 10, 10, 20, 30, 30, 20, 10, 10 },
@@ -19,7 +21,8 @@ public static class Evaluation {
         {  0,  0,  0,  0,  0,  0,  0,  0 }
     };
 
-    static readonly int[,] knightPositionScoreTable = {
+    static readonly int[,] knightPositionScoreTable = 
+    {
         { -50, -40, -30, -30, -30, -30, -40, -50 },
         { -40, -20,   0,   0,   0,   0, -20, -40 },
         { -30,   0,  10,  15,  15,  10,   0, -30 },
@@ -30,7 +33,8 @@ public static class Evaluation {
         { -50, -40, -30, -30, -30, -30, -40, -50 }
     };
 
-    static readonly int[,] bishopPositionScoreTable = {
+    static readonly int[,] bishopPositionScoreTable = 
+    {
         { -20, -10, -10, -10, -10, -10, -10, -20 },
         { -10,   0,   0,   0,   0,   0,   0, -10 },
         { -10,   0,   5,  10,  10,   5,   0, -10 },
@@ -41,7 +45,8 @@ public static class Evaluation {
         { -20, -10, -10, -10, -10, -10, -10, -20 }
     };
 
-    static readonly int[,] rookPositionScoreTable = {
+    static readonly int[,] rookPositionScoreTable = 
+    {
         {  0,  0,  0,  0,  0,  0,  0,  0 },
         {  5, 10, 10, 10, 10, 10, 10,  5 },
         { -5,  0,  0,  0,  0,  0,  0, -5 },
@@ -52,7 +57,8 @@ public static class Evaluation {
         {  0,  0,  0,  5,  5,  0,  0,  0 }
     };
 
-    static readonly int[,] queenPositionScoreTable = {
+    static readonly int[,] queenPositionScoreTable = 
+    {
         { -20, -10, -10,  -5,  -5, -10, -10, -20 },
         { -10,   0,   0,   0,   0,   0,   0, -10 },
         { -10,   0,   5,   5,   5,   5,   0, -10 },
@@ -63,7 +69,8 @@ public static class Evaluation {
         { -20, -10, -10,  -5,  -5, -10, -10, -20 }
     };
 
-    static readonly int[,] kingMiddleGamePositionScoreTable = {
+    static readonly int[,] kingMiddleGamePositionScoreTable = 
+    {
         { -30, -40, -40, -50, -50, -40, -40, -30 },
         { -30, -40, -40, -50, -50, -40, -40, -30 },
         { -30, -40, -40, -50, -50, -40, -40, -30 },
@@ -74,7 +81,8 @@ public static class Evaluation {
         {  20,  30,  10,   0,   0,  10,  30,  20 }
     };
 
-    static readonly int[,] kingEndGamePositionScoreTable = {
+    static readonly int[,] kingEndGamePositionScoreTable = 
+    {
         { -50, -40, -30, -20, -20, -30, -40, -50 },
         { -30, -20, -10,   0,   0, -10, -20, -30 },
         { -30, -10,  20,  30,  30,  20, -10, -30 },
@@ -90,20 +98,23 @@ public static class Evaluation {
     public const int Delete = -1;
     public const int negativeInfinity = int.MinValue;
 
-    public static int EvaluateWithPosition() {
+    public static int EvaluateWithPosition() 
+    {
         int evaluation = Board.EvaluationValue[BoardHelper.WhiteIndex] - Board.EvaluationValue[BoardHelper.BlackIndex];
 
         int perspective = Board.IsWhiteToMove ? 1 : -1;
         return evaluation * perspective;
     }
 
-    public static void UpdateEvaluationValue(int square, int pieceType, int color, int changeType) {
+    public static void UpdateEvaluationValue(int square, int pieceType, int color, int changeType) 
+    {
         int colorIndex = BoardHelper.ColorIndexFromColor(color);
         int file = BoardHelper.File(square);
         int rank = BoardHelper.Rank(square);
         int tableRank = Piece.IsColor(color, Piece.White) ? 7 - rank : rank;
 
-        switch(Piece.Type(pieceType)) {
+        switch(Piece.Type(pieceType)) 
+        {
             case Piece.Pawn:
                 Board.EvaluationValue[colorIndex] += (pawnValue + pawnPositionScoreTable[tableRank, file]) * changeType;
                 break;
@@ -130,7 +141,8 @@ public static class Evaluation {
         }
     }
 
-    static int GetPieceValue(int pieceType) {
+    static int GetPieceValue(int pieceType) 
+    {
         switch(pieceType){
             case Piece.Pawn: return pawnValue;
             case Piece.Knight: return knightValue;
@@ -142,7 +154,8 @@ public static class Evaluation {
         }
     }
 
-    static int GetPositionScoreDiff(int color, int pieceType, int startSquare, int targetSquare) {
+    static int GetPositionScoreDiff(int color, int pieceType, int startSquare, int targetSquare) 
+    {
         int startFile = BoardHelper.File(startSquare);
         int startRank = BoardHelper.Rank(startSquare);
         int startTableRank = Piece.IsColor(color, Piece.White) ? 7 - startRank : startRank;
@@ -151,7 +164,8 @@ public static class Evaluation {
         int targetRank = BoardHelper.Rank(targetSquare);
         int targetTableRank = Piece.IsColor(color, Piece.White) ? 7 - targetRank : targetRank;
 
-        switch(Piece.Type(pieceType)) {
+        switch(Piece.Type(pieceType)) 
+        {
             case Piece.Pawn:
                 return pawnPositionScoreTable[targetTableRank, targetFile] - pawnPositionScoreTable[startTableRank, startFile];
             case Piece.Knight:

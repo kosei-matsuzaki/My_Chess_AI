@@ -29,7 +29,8 @@ public class Mouse
         float rank = position.y + 3.5f;
 
         // ボード外の検知
-        if (file > 7 | file < 0 | rank > 7 | rank < 0) {
+        if (file > 7 | file < 0 | rank > 7 | rank < 0) 
+        {
             return -1;
         }
         return Mathf.RoundToInt(rank * 8 + file);

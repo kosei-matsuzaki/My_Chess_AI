@@ -42,13 +42,18 @@ public class PieceHandler : MonoBehaviour
             transform.position = originalPosition;
 
             // 選択状況の更新
-            if (selected) {
+            if (selected) 
+            {
                 selected = false;
                 Board.RenderBoard(Board.TargetSquare, Board.PreviousStartSquare, -1);
-            } else {
+            } 
+            else 
+            {
                 selected = true;
             }
-        } else {
+        } 
+        else 
+        {
             // マスの更新
             selected = false;
 

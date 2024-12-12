@@ -61,12 +61,14 @@ public static class Board
     public static event Action ResultCallback;
 
     // 初期化コールバック
-    public static void Reset() {
+    public static void Reset() 
+    {
         InitCallback.Invoke();
     }
 
     // 初期化
-    public static void Initialize(string fen) {
+    public static void Initialize(string fen) 
+    {
         // ゲームステータスの初期化
         Status = GameStatus.BeforeGame;
 
@@ -90,7 +92,8 @@ public static class Board
         RenderAll();
     }
 
-    public static void LoadPosition (string fen) {
+    public static void LoadPosition (string fen) 
+    {
         // ボード・ピース管理配列の初期化
         Square = new int[64];
         PieceLists.Clear();
@@ -106,10 +109,12 @@ public static class Board
         FenUtility.PostitionInfo posInfo = FenUtility.PostionFromFen(fen);
 
         // 変数設定
-        for (int squareIndex = 0; squareIndex < 64; squareIndex++) {
+        for (int squareIndex = 0; squareIndex < 64; squareIndex++) 
+        {
             int piece = posInfo.Squares[squareIndex];
 
-            if (piece != Piece.None) {
+            if (piece != Piece.None) 
+            {
                 Square[squareIndex] = piece;
                 RemainingPieceCount ++;
                 PieceLists[piece].AddPieceAtSquare(squareIndex);
@@ -118,8 +123,10 @@ public static class Board
 
 
         // 評価値の初期設定
-        for (int index = 0; index < 64; index ++) {
-            if (Square[index] != Piece.None) {
+        for (int index = 0; index < 64; index ++) 
+        {
+            if (Square[index] != Piece.None) 
+            {
                 Evaluation.UpdateEvaluationValue(index, Piece.Type(Square[index]), Piece.Color(Board.Square[index]), Evaluation.Add);
             }
         }
@@ -139,7 +146,8 @@ public static class Board
         ZobristKeyHistory.Push(ZobristKey);
     }
 
-    public static void ExportPosition () {
+    public static void ExportPosition () 
+    {
         FenUtility.PostitionInfo position = new FenUtility.PostitionInfo(
             Square,
             IsWhiteToMove,
@@ -156,13 +164,15 @@ public static class Board
     }
 
     // レンダリング
-    public static void RenderAll() {
+    public static void RenderAll() 
+    {
         RenderBoardCallback.Invoke();
         RenderPieceCallback.Invoke();
     }
 
     // ボードの再描画
-    public static void RenderBoard(int target, int prevStart, int start) {
+    public static void RenderBoard(int target, int prevStart, int start) 
+    {
         TargetSquare = target;
         PreviousStartSquare = prevStart;
         StartSquare = start;
@@ -170,7 +180,8 @@ public static class Board
     }
 
     // 手の実行
-    public static void MakeMoveAndRenderPieces(Move move) {
+    public static void MakeMoveAndRenderPieces(Move move) 
+    {
         // ゲームが始まっていなかったら開始する
         Status = GameStatus.InGame;
         
@@ -181,9 +192,11 @@ public static class Board
         MoveGenerator.GenerateMoves();
 
         // ゲームの終了
-        if (MoveGenerator.moves.Count == 0) {
+        if (MoveGenerator.moves.Count == 0) 
+        {
             Status = GameStatus.AfterGame;
-            if (PlayerInCheck) {
+            if (PlayerInCheck) 
+            {
                 Result = IsWhiteToMove ? GameResult.WinnerBlack : GameResult.WinnerWhite;
             } else {
                 Result = GameResult.Stalemate;
@@ -196,10 +209,12 @@ public static class Board
     }
 
     // 手のやり直し
-    public static void UnmakeMoveAndRenderPieces() {
+    public static void UnmakeMoveAndRenderPieces() 
+    {
         Status = GameStatus.InGame;
 
-        if (MoveHistory.Count >= 0) {
+        if (MoveHistory.Count >= 0) 
+        {
             // 盤面の更新
             UnmakeMove(MoveHistory.Peek());
             
@@ -219,7 +234,8 @@ public static class Board
 
 
     // 駒を動かす
-    public static void MakeMove(Move move) {
+    public static void MakeMove(Move move) 
+    {
         int startSquare = move.StartSquare;
         int targetSquare = move.TargetSquare;
 
@@ -228,7 +244,8 @@ public static class Board
 
         int promotePieceType = MoveHelper.PromotePieceTypeByFlag(move.MoveFlag);
 
-        switch (move.MoveFlag) {
+        switch (move.MoveFlag) 
+        {
             case Move.NoFlag:
                 // 移動元の削除
                 Square[startSquare] = Piece.None;
@@ -262,7 +279,8 @@ public static class Board
                 PieceLists[targetPiece].RemovePieceAtSquare(targetSquare);
                 Evaluation.UpdateEvaluationValue(targetSquare, targetPiece, BoardHelper.OpponentColor(), Evaluation.Delete);
 
-                if (Piece.IsType(targetPiece, Piece.Rook)) {
+                if (Piece.IsType(targetPiece, Piece.Rook)) 
+                {
                     UpdateCastlingAvailableByRookCapture(targetSquare);
                 }
 
@@ -349,7 +367,8 @@ public static class Board
                 PieceLists[targetPiece].RemovePieceAtSquare(targetSquare);
                 Evaluation.UpdateEvaluationValue(targetSquare, targetPiece, BoardHelper.OpponentColor(), Evaluation.Delete);
 
-                if (Piece.IsType(targetPiece, Piece.Rook)) {
+                if (Piece.IsType(targetPiece, Piece.Rook)) 
+                {
                     UpdateCastlingAvailableByRookCapture(targetSquare);
                 }
 
@@ -421,26 +440,36 @@ public static class Board
     }
 
     // ルークまたはキングの移動によるキャスリングの更新のヘルパー関数
-    public static void UpdateCastlingAvailableBySelfMove(int startSquare, int startPiece) {
-        if (Piece.IsType(startPiece, Piece.King)) {
-            if (IsWhiteToMove & (WhiteQueenSideCastleAvailable || WhiteKingSideCastleAvailable)) {
+    public static void UpdateCastlingAvailableBySelfMove(int startSquare, int startPiece) 
+    {
+        if (Piece.IsType(startPiece, Piece.King)) 
+        {
+            if (IsWhiteToMove && (WhiteQueenSideCastleAvailable || WhiteKingSideCastleAvailable)) 
+            {
                 WhiteQueenSideCastleAvailable = false;
                 WhiteKingSideCastleAvailable = false;
-            } else if (!IsWhiteToMove & (BlackQueenSideCastleAvailable || BlackKingSideCastleAvailable)) {
+            } else if (!IsWhiteToMove && (BlackQueenSideCastleAvailable || BlackKingSideCastleAvailable)) 
+            {
                 BlackQueenSideCastleAvailable = false;
                 BlackKingSideCastleAvailable = false;
             }
-        } else if (Piece.IsType(startPiece, Piece.Rook)) {
-            if (IsWhiteToMove) {
-                if (BoardHelper.File(startSquare) == 7 & WhiteKingSideCastleAvailable) {
+        } else if (Piece.IsType(startPiece, Piece.Rook)) 
+        {
+            if (IsWhiteToMove) 
+            {
+                if (BoardHelper.File(startSquare) == 7 && WhiteKingSideCastleAvailable) 
+                {
                     WhiteKingSideCastleAvailable = false;
-                } else if (BoardHelper.File(startSquare) == 0 & WhiteQueenSideCastleAvailable) {
+                } else if (BoardHelper.File(startSquare) == 0 && WhiteQueenSideCastleAvailable) 
+                {
                     WhiteQueenSideCastleAvailable = false;
                 }
             } else {
-                if (BoardHelper.File(startSquare) == 7 & BlackKingSideCastleAvailable) {
+                if (BoardHelper.File(startSquare) == 7 && BlackKingSideCastleAvailable) 
+                {
                     BlackKingSideCastleAvailable = false;
-                } else if (BoardHelper.File(startSquare) == 0 & BlackQueenSideCastleAvailable) {
+                } else if (BoardHelper.File(startSquare) == 0 && BlackQueenSideCastleAvailable) 
+                {
                     BlackQueenSideCastleAvailable = false;
                 }
             }
@@ -448,17 +477,23 @@ public static class Board
     }
     
     // ルークのキャプチャによるキャスリングの更新のヘルパー関数
-    public static void UpdateCastlingAvailableByRookCapture(int targetSquare) {
-        if (IsWhiteToMove) {
-            if (BoardHelper.File(targetSquare) == 7 & BlackKingSideCastleAvailable) {
+    public static void UpdateCastlingAvailableByRookCapture(int targetSquare) 
+    {
+        if (IsWhiteToMove) 
+        {
+            if (BoardHelper.File(targetSquare) == 7 && BlackKingSideCastleAvailable) 
+            {
                 BlackKingSideCastleAvailable = false;
-            } else if (BoardHelper.File(targetSquare) == 0 & BlackQueenSideCastleAvailable) {
+            } else if (BoardHelper.File(targetSquare) == 0 && BlackQueenSideCastleAvailable) 
+            {
                 BlackQueenSideCastleAvailable = false;
             }
         } else {
-            if (BoardHelper.File(targetSquare) == 7 & WhiteKingSideCastleAvailable) {
+            if (BoardHelper.File(targetSquare) == 7 && WhiteKingSideCastleAvailable) 
+            {
                 WhiteKingSideCastleAvailable = false;
-            } else if (BoardHelper.File(targetSquare) == 0 & WhiteQueenSideCastleAvailable) {
+            } else if (BoardHelper.File(targetSquare) == 0 && WhiteQueenSideCastleAvailable) 
+            {
                 WhiteQueenSideCastleAvailable = false;
             }
         }
@@ -467,7 +502,8 @@ public static class Board
 
 
     // 駒を戻す
-    public static void UnmakeMove(Move move) {
+    public static void UnmakeMove(Move move) 
+    {
         // 履歴の更新
         MoveHistory.Pop();
         ZobristKeyHistory.Pop();
@@ -485,7 +521,8 @@ public static class Board
         int promotePieceType = MoveHelper.PromotePieceTypeByFlag(move.MoveFlag);
 
 
-        switch (move.MoveFlag) {
+        switch (move.MoveFlag) 
+        {
             case Move.NoFlag:
             case Move.DoublePawnFlag:    
                 // 移動元
@@ -633,56 +670,70 @@ public static class BoardHelper {
     public const int BlackIndex = 1;
 
     
-    public static int ColorIndexFromColor(int color) {
-        if (Piece.IsColor(color, Piece.White)) {
+    public static int ColorIndexFromColor(int color) 
+    {
+        if (Piece.IsColor(color, Piece.White)) 
+        {
             return WhiteIndex;
-        } else if (Piece.IsColor(color, Piece.Black)) {
+        } else if (Piece.IsColor(color, Piece.Black)) 
+        {
             return BlackIndex;
         }
         return -1;
     }
 
-    public static void ChangeColorToMove() {
+    public static void ChangeColorToMove() 
+    {
         Board.ColorToMove ^= Piece.White ^ Piece.Black;
         Board.IsWhiteToMove = !Board.IsWhiteToMove;
     }
-    public static int FriendlyColor() {
+    public static int FriendlyColor() 
+    {
         return Board.ColorToMove;
     }
 
-    public static int OpponentColor() {
+    public static int OpponentColor() 
+    {
         return Board.IsWhiteToMove ? Piece.Black : Piece.White;
     }
 
-    public static int OppositeColor(int color) {
+    public static int OppositeColor(int color) 
+    {
         return color == Piece.White ? Piece.Black : Piece.White;
     }
 
-    public static bool IsLightSquare (int index) {
+    public static bool IsLightSquare (int index) 
+    {
         return (File(index) + Rank(index)) % 2 != 0;
     }
 
-    public static int Rank (int index) {
+    public static int Rank (int index) 
+    {
         return index / 8;
     }
 
-    public static int File (int index) {
+    public static int File (int index) 
+    {
         return index % 8;
     }
 
-    public static int SquareIndex(int rank, int file) {
+    public static int SquareIndex(int rank, int file) 
+    {
         return rank * 8 + file;
     }
     
-    public static bool IllegalSquare(int square) {
+    public static bool IllegalSquare(int square) 
+    {
         return 0 > square || square > 63;
     }
 
-    public static bool IsEndGame() {
+    public static bool IsEndGame() 
+    {
         return Board.RemainingPieceCount < 10;
     }
 
-    public static int EndGameWeight() {
+    public static int EndGameWeight() 
+    {
         return 30 - Board.RemainingPieceCount;
     }
 }

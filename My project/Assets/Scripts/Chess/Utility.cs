@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.Text;
 using System;
 
-public static class Utility {
-    public static readonly Dictionary<char, int> PieceTypeFromSymbol = new Dictionary<char, int> () {
+public static class Utility 
+{
+    public static readonly Dictionary<char, int> PieceTypeFromSymbol = new Dictionary<char, int> () 
+    {
         ['k'] = Piece.King, 
         ['p'] = Piece.Pawn, 
         ['n'] = Piece.Knight,
@@ -22,23 +24,29 @@ public static class Utility {
         [Piece.Queen] = 'q'
     };
 
-    public static readonly Dictionary<char, int> FileFromSymbol = new Dictionary<char, int> () {
+    public static readonly Dictionary<char, int> FileFromSymbol = new Dictionary<char, int> () 
+    {
         ['a'] = 0, ['b'] = 1, ['c'] = 2,
         ['d'] = 3, ['e'] = 4, ['f'] = 5, ['g'] = 6, ['h'] = 7
     };
 
-    public static readonly Dictionary<int, char> SymbolFromFile = new Dictionary<int, char> () {
+    public static readonly Dictionary<int, char> SymbolFromFile = new Dictionary<int, char> () 
+    {
         [0] = 'a', [1] = 'b', [2] = 'c',
         [3] = 'd', [4] = 'e', [5] = 'f', [6] = 'g', [7] = 'h'
     };
 
     // マスの文字列(ex: c8)からマスのインデックスを取得
-    public static int FromStringToSquareIndex(string square) {
+    public static int FromStringToSquareIndex(string square) 
+    {
         int file = 0, rank = 0;
-        foreach (char symbol in square) {
-            if (char.IsDigit(symbol)) {
+        foreach (char symbol in square) 
+        {
+            if (char.IsDigit(symbol)) 
+            {
                 rank = (int) char.GetNumericValue(symbol) - 1;
-            } else {
+            } else 
+            {
                 file = FileFromSymbol[char.ToLower(symbol)];
             }
         }
@@ -46,23 +54,32 @@ public static class Utility {
     }
 
     // インデックスからマスの文字列(ex: c8)を取得
-    public static string FromSquareIndexToString(int square, int promotionPiece) {
+    public static string FromSquareIndexToString(int square, int promotionPiece) 
+    {
         char fileSymbol = SymbolFromFile[BoardHelper.File(square)];
         string rankSymbol = (BoardHelper.Rank(square) + 1).ToString();
         string promotionSymbol = "";
-        if (Piece.IsType(promotionPiece, Piece.Queen)) {
+        if (Piece.IsType(promotionPiece, Piece.Queen)) 
+        {
             promotionSymbol = "q";
-        } else if (Piece.IsType(promotionPiece, Piece.Rook)) {
+        } 
+        else if (Piece.IsType(promotionPiece, Piece.Rook)) 
+        {
             promotionSymbol = "r";
-        } else if (Piece.IsType(promotionPiece, Piece.Knight)) {
+        } 
+        else if (Piece.IsType(promotionPiece, Piece.Knight)) 
+        {
             promotionSymbol = "n";
-        } else if (Piece.IsType(promotionPiece, Piece.Bishop)) {
+        } 
+        else if (Piece.IsType(promotionPiece, Piece.Bishop)) 
+        {
             promotionSymbol = "b";
         }
         return fileSymbol + rankSymbol + promotionSymbol;
     }
 
-    public static string FromMoveToString(Move move) {
+    public static string FromMoveToString(Move move) 
+    {
         MoveHelper.IsPromote(move.MoveFlag, out int PromotePieceType);
         string startSquare = FromSquareIndexToString(move.StartSquare, Piece.None);
         string endSquare = FromSquareIndexToString(move.TargetSquare, PromotePieceType);
@@ -70,8 +87,10 @@ public static class Utility {
     }
 }
 
-public static class FenUtility {
-    public struct PostitionInfo {
+public static class FenUtility 
+{
+    public struct PostitionInfo 
+    {
         public readonly int[] Squares;
         public readonly bool WhiteToMove;
         public readonly int EnPassantTargetSquare;
@@ -81,7 +100,8 @@ public static class FenUtility {
         public readonly bool BlackQueenSideCastleAvailable;
         public readonly bool BlackKingSideCastleAvailable;    
 
-        public PostitionInfo(int[] squares, bool whiteToMove, int enPassantTargetSquare, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) {
+        public PostitionInfo(int[] squares, bool whiteToMove, int enPassantTargetSquare, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) 
+        {
             Squares = squares;
             WhiteToMove = whiteToMove;
             EnPassantTargetSquare = enPassantTargetSquare;
@@ -92,7 +112,8 @@ public static class FenUtility {
         }
     }
 
-    public static PostitionInfo PostionFromFen(string fen) {
+    public static PostitionInfo PostionFromFen(string fen) 
+    {
         int[] squares = new int[64];
 
         bool whiteToMove;
@@ -107,14 +128,21 @@ public static class FenUtility {
         // 盤面
         string fenBoard = fen.Split(' ')[0];
         int file = 0, rank = 7;
-        foreach (char symbol in fenBoard) {
-            if (symbol == '/') {
+        foreach (char symbol in fenBoard) 
+        {
+            if (symbol == '/') 
+            {
                 file = 0;
                 rank --;
-            } else {
-                if (char.IsDigit(symbol)) {
+            } 
+            else 
+            {
+                if (char.IsDigit(symbol)) 
+                {
                     file += (int) char.GetNumericValue(symbol);
-                } else {
+                } 
+                else 
+                {
                     int pieceColor = char.IsUpper(symbol) ? Piece.White : Piece.Black;
                     int pieceType = Utility.PieceTypeFromSymbol[char.ToLower(symbol)];
                     int piece = pieceType | pieceColor;
@@ -131,8 +159,10 @@ public static class FenUtility {
 
         // キャスリング状況
         string castling = fen.Split(' ')[2];
-        foreach (char symbol in castling) {
-            switch(symbol) {
+        foreach (char symbol in castling) 
+        {
+            switch(symbol) 
+            {
                 case 'K':
                     whiteKing = true;
                     break;
@@ -152,29 +182,39 @@ public static class FenUtility {
 
         // アンパサン対象
         string enPassant = fen.Split(' ')[3];
-        if (enPassant == "-") {
+        if (enPassant == "-") 
+        {
             enPassantTargetSquare = 0;
-        } else {
+        } 
+        else 
+        {
             enPassantTargetSquare = Utility.FromStringToSquareIndex(enPassant);
         }
 
         return new PostitionInfo(squares, whiteToMove, enPassantTargetSquare, whiteKing, whiteQueen, blackKing, blackQueen);
     }
 
-    public static string PositionToFen(PostitionInfo position) {
+    public static string PositionToFen(PostitionInfo position) 
+    {
         StringBuilder fen = new StringBuilder();
 
         // Board position
-        for (int rank = 7; rank >= 0; rank--) {
+        for (int rank = 7; rank >= 0; rank--) 
+        {
             int emptyCount = 0;
-            for (int file = 0; file < 8; file++) {
+            for (int file = 0; file < 8; file++) 
+            {
                 int square = BoardHelper.SquareIndex(rank, file);
                 int piece = position.Squares[square];
 
-                if (piece == 0) {
+                if (piece == 0) 
+                {
                     emptyCount++;
-                } else {
-                    if (emptyCount > 0) {
+                } 
+                else 
+                {
+                    if (emptyCount > 0) 
+                    {
                         fen.Append(emptyCount);
                         emptyCount = 0;
                     }
@@ -184,11 +224,13 @@ public static class FenUtility {
                 }
             }
 
-            if (emptyCount > 0) {
+            if (emptyCount > 0) 
+            {
                 fen.Append(emptyCount);
             }
 
-            if (rank > 0) {
+            if (rank > 0) 
+            {
                 fen.Append('/');
             }
         }
@@ -199,9 +241,12 @@ public static class FenUtility {
 
         // Castling availability
         fen.Append(' ');
-        if (!position.WhiteKingSideCastleAvailable && !position.WhiteQueenSideCastleAvailable && !position.BlackKingSideCastleAvailable && !position.BlackQueenSideCastleAvailable) {
+        if (!position.WhiteKingSideCastleAvailable && !position.WhiteQueenSideCastleAvailable && !position.BlackKingSideCastleAvailable && !position.BlackQueenSideCastleAvailable) 
+        {
             fen.Append('-');
-        } else {
+        } 
+        else 
+        {
             if (position.WhiteKingSideCastleAvailable) fen.Append('K');
             if (position.WhiteQueenSideCastleAvailable) fen.Append('Q');
             if (position.BlackKingSideCastleAvailable) fen.Append('k');
@@ -225,7 +270,8 @@ public class ZobristHashing
 {
     private static readonly ulong[,] ZobristSquareTable = new ulong[13, 64];
 
-    private static readonly Dictionary<int, int> PieceToZobristKey = new Dictionary<int, int> () {
+    private static readonly Dictionary<int, int> PieceToZobristKey = new Dictionary<int, int> () 
+    {
         [Piece.King | Piece.White] = 0, 
         [Piece.Queen | Piece.White] = 1,
         [Piece.Bishop | Piece.White] = 2,
@@ -262,7 +308,8 @@ public class ZobristHashing
             }
         }
 
-        for (int index = 0; index < 5; index++) {
+        for (int index = 0; index < 5; index++) 
+        {
             ZobristInfoTable[index] = GenerateRandomUlong();
         }
     }
@@ -279,7 +326,8 @@ public class ZobristHashing
                 hash ^= ZobristSquareTable[piece, squareIndex];
             }
 
-            if (squareIndex == Board.EnPassantTargetSquare) {
+            if (squareIndex == Board.EnPassantTargetSquare) 
+            {
                 hash ^= ZobristSquareTable[enPassantZobristKey, squareIndex];
             }
         }
@@ -296,9 +344,15 @@ public class ZobristHashing
     // ハッシュの更新はボード更新後に行う
     public static ulong UpdateHash(ulong currentHash, int startPiece, Move move)
     {   
+        if (startPiece == Piece.None)
+        {
+            Logger.Log($"start Square: {move.StartSquare}, target Square: {move.TargetSquare}, type: {move.MoveFlag}");
+            return currentHash;
+        }
         int pieceMoved = PieceToZobristKey[startPiece];
 
-        switch (move.MoveFlag) {
+        switch (move.MoveFlag) 
+        {
             case Move.NoFlag:
                 // 移動元
                 currentHash ^= ZobristSquareTable[pieceMoved, move.StartSquare];
@@ -307,7 +361,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;
@@ -324,7 +379,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[pieceCaptured, move.TargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;
@@ -341,7 +397,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[pieceEnpassantCaptured, move.CacheEnPassantTargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;
@@ -354,7 +411,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[pieceMoved, move.TargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 currentHash ^= ZobristSquareTable[enPassantZobristKey, Board.EnPassantTargetSquare];
@@ -372,7 +430,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[piecePromoted, move.TargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;
@@ -393,7 +452,8 @@ public class ZobristHashing
                 currentHash ^= ZobristSquareTable[pieceCaptured, move.TargetSquare];
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;
@@ -422,7 +482,8 @@ public class ZobristHashing
                 }
 
                 // アンパサン対象
-                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) {
+                if (Board.EnPassantTargetSquare != move.CacheEnPassantTargetSquare) 
+                {
                     currentHash ^= ZobristSquareTable[enPassantZobristKey, move.CacheEnPassantTargetSquare];
                 }
                 break;

@@ -5,19 +5,22 @@ using System.Text.RegularExpressions;
 using System.IO;
 using System.Text;
 
-public static class TestStatus {
+public static class TestStatus 
+{
     public const int Timeout = -1;
     public const int Failed = 0;
     public const int Succeeded = 1;
     public const int EndOfDepth = 2;
 }
 
-public struct TestInfo {
+public struct TestInfo 
+{
     public int Status;
     public string LastMove;
     public KeyValuePair<int, int> CountForLog;
     public int TotalCount;
-    public TestInfo(int status, int totalCount, KeyValuePair<int, int> countForLog, string lastMove) {
+    public TestInfo(int status, int totalCount, KeyValuePair<int, int> countForLog, string lastMove) 
+    {
         Status = status;
         TotalCount = totalCount;
         CountForLog = countForLog;
@@ -30,11 +33,13 @@ public class Test
     // タイムアウトミリ時間
     private static int timeoutMilliseconds = 60000; // 1min
 
-    public static List<KeyValuePair<string, int>> TestCaseReader() {
+    public static List<KeyValuePair<string, int>> TestCaseReader() 
+    {
         List<KeyValuePair<string, int>> testcases = new List<KeyValuePair<string, int>> ();
 
         string filePath = @"Assets\Scripts\Test\testcase.txt";
-        if (!File.Exists(filePath)) {
+        if (!File.Exists(filePath)) 
+        {
             Logger.Log("Testcase file not found");
             return null;
         }
@@ -64,7 +69,8 @@ public class Test
         stopwatch.Stop();
 
         // ログ出力
-        switch (info.Status) {
+        switch (info.Status) 
+        {
             case TestStatus.Failed:
                 Logger.Log($"Test position: {fen}");
                 Logger.Warn($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
@@ -80,24 +86,29 @@ public class Test
     }
 
     // 特定のテストケース実行再帰関数
-    static TestInfo CountMove(int depth, int testingDepth, Dictionary<string, int> dict, Stopwatch stopwatch) {
-        if (depth == 0) {
+    static TestInfo CountMove(int depth, int testingDepth, Dictionary<string, int> dict, Stopwatch stopwatch) 
+    {
+        if (depth == 0) 
+        {
             return new TestInfo(TestStatus.EndOfDepth, 1, new KeyValuePair<int, int>(0, 0), "");
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
         int numPositions = 0;
 
-        foreach (Move move in moves) {
+        foreach (Move move in moves) 
+        {
             Board.MakeMove(move);
             TestInfo i = CountMove(depth - 1, testingDepth, dict, stopwatch);
             Board.UnmakeMove(move);
 
-            if (depth == testingDepth) {
+            if (depth == testingDepth) 
+            {
                 string moveString = Utility.FromMoveToString(move);
                 
                 // 間違っていた場合は強制終了
-                if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.TotalCount) {
+                if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.TotalCount) 
+                {
                     return new TestInfo(TestStatus.Failed, numPositions, new KeyValuePair<int, int>(expectedCount, i.TotalCount), moveString);
                 }
 
@@ -114,7 +125,8 @@ public class Test
     }
 
     // Stockfishを実行し、手数データを取得する
-    static Dictionary<string, int> Stockfish(string fen, int depth) {
+    static Dictionary<string, int> Stockfish(string fen, int depth) 
+    {
         var process = new Process
         {
             StartInfo = new ProcessStartInfo

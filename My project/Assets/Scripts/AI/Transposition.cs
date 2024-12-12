@@ -15,6 +15,17 @@ public static class TranspositionTable
         transPositionTable = new Entry[numEntries];
     }
 
+    public static void Init() 
+    {
+        const int sizeMB = 64;
+        int sizeBytes = sizeMB * 1024 * 1024;
+        int ttEntrySizeBytes = Marshal.SizeOf<Entry>();
+        int numEntries = sizeBytes / ttEntrySizeBytes;
+        
+        transPositionTable = new Entry[numEntries];
+    }
+
+
     public const int ExactFlag = 0;
     public const int UpperBoundFlag = 1;
     public const int LowerBoundFlag = 2;

@@ -1,7 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-public class PieceRenderer: MonoBehaviour {
+public class PieceRenderer: MonoBehaviour 
+{
     public Sprite whitePawn, whiteKnight, whiteBishop, whiteRook, whiteQueen, whiteKing; // 白いピースの画像
     public Sprite blackPawn, blackKnight, blackBishop, blackRook, blackQueen, blackKing; // 黒いピースの画像
 
@@ -21,11 +22,13 @@ public class PieceRenderer: MonoBehaviour {
     void RenderPieces()
     {      
         // 既存のピースを全削除
-        if (pieces.Count != 0) {
+        if (pieces.Count != 0) 
+        {
             foreach (GameObject piece in pieces)
             {
                 Destroy(piece);
             }
+
             pieces.Clear();
         }
 

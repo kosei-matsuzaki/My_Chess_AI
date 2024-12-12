@@ -17,12 +17,12 @@ public static class V1
         bestEvaluationThisIteration = 0;
         bestMoveThisIteration = Move.NullMove;
 
-        for (int depth = 1; depth < 50; depth++) {
+        for (int depth = 1; depth < int.MaxValue; depth++) 
+        {
             Search(depth, 0, int.MinValue + 1, int.MaxValue);
             searchedDepth = depth;
-            if (AIExecutor.SearchCancelled) {
+            if (AIExecutor.SearchCancelled) 
                 break;
-            }
         }
 
         return new SearchInfo(searchedDepth, searchedPosition, transpositionFound, bestEvaluationThisIteration, bestMoveThisIteration);
@@ -30,36 +30,38 @@ public static class V1
 
     static int Search(int depth, int plyFromRoot, int alpha, int beta)
     {   
-        if (AIExecutor.SearchCancelled) {
+        if (AIExecutor.SearchCancelled) 
             return 0;
-        }
 
         searchedPosition ++;
 
-        if (plyFromRoot > 0) {
-            if (TranspositionTable.TryLookUpEvaluation(depth, plyFromRoot, alpha, beta, out int eval)) {
+        if (plyFromRoot > 0) 
+        {
+            if (TranspositionTable.TryLookUpEvaluation(depth, plyFromRoot, alpha, beta, out int eval)) 
+            {
                 transpositionFound ++;
                 return eval;
             }
         }
-        if (depth == 0) {
+        if (depth == 0) 
+        {
             int friendlyKingSquare = Board.PieceLists[Piece.King | BoardHelper.FriendlyColor()].Get(0);
             int opponentKingSquare = Board.PieceLists[Piece.King | BoardHelper.OpponentColor()].Get(0);
             
             int evaluation = SearchAllCaptures(int.MinValue + 1, int.MaxValue);
-            if (BoardHelper.IsEndGame()) {
+            if (BoardHelper.IsEndGame()) 
                 evaluation += ForchKingToCornerEndgameEval(friendlyKingSquare, opponentKingSquare, BoardHelper.EndGameWeight());
-            }
+
             return evaluation;
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
-        if (moves.Count == 0) {
-            if (Board.PlayerInCheck) {
+        if (moves.Count == 0) 
+        {
+            if (Board.PlayerInCheck) 
                 return Evaluation.negativeInfinity + plyFromRoot; // 最短のチェックメイトを目指す
-            } else {
-                return 0;
-            }
+                
+            else return 0;
         }
 
 
@@ -75,21 +77,23 @@ public static class V1
             int evaluation = -Search(depth - 1, plyFromRoot + 1, -beta, -alpha);
             Board.UnmakeMove(moves[i]);
 
-            if (AIExecutor.SearchCancelled) {
+            if (AIExecutor.SearchCancelled) 
                 return 0;
-            }
 
-            if (evaluation > alpha) {
+            if (evaluation > alpha) 
+            {
                 alpha = evaluation;
                 evalFlag = TranspositionTable.ExactFlag;
                 bestMoveInCurrentSearch = moves[i];
-                if (plyFromRoot == 0) {
+                if (plyFromRoot == 0) 
+                {
                     bestMoveThisIteration = moves[i];
                     bestEvaluationThisIteration = evaluation;
                 }
             }
 
-            if (alpha >= beta) {
+            if (alpha >= beta) 
+            {
                 TranspositionTable.StoreEvaluation(depth, plyFromRoot, beta, TranspositionTable.LowerBoundFlag, moves[i]);
                 return beta;
             }
@@ -99,7 +103,8 @@ public static class V1
         return alpha;
     }
 
-    static int SearchAllCaptures (int alpha, int beta) {
+    static int SearchAllCaptures (int alpha, int beta) 
+    {
         int evaluation = Evaluation.EvaluateWithPosition();
         if (evaluation >= beta)
             return beta;
@@ -109,7 +114,8 @@ public static class V1
         List<Move> captureMoves = MoveGenerator.GenerateMoves(onlyGenerateCaptures : true);
         Evaluation.OrderMoves(captureMoves, Move.NullMove);
 
-        foreach(Move captureMove in captureMoves) {
+        foreach(Move captureMove in captureMoves) 
+        {
             Board.MakeMove(captureMove);
             evaluation = -SearchAllCaptures(-beta, -alpha);
             Board.UnmakeMove(captureMove);
@@ -123,7 +129,8 @@ public static class V1
         return alpha;
     }
 
-    static int ForchKingToCornerEndgameEval (int friendlyKingSquare, int opponentKingSquare, float endgameWeight) {
+    static int ForchKingToCornerEndgameEval (int friendlyKingSquare, int opponentKingSquare, float endgameWeight) 
+    {
         int evaluation = 0;
 
         // 相手のキングが端に行くほど良い

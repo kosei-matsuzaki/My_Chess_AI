@@ -2,21 +2,25 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public static class GameStatus {
+public static class GameStatus 
+{
     public const int BeforeGame = 0;
     public const int InGame = 1;
     public const int AfterGame = 2;
 }
 
-public static class GameResult {
+public static class GameResult 
+{
     public const int None = 0;
     public const int WinnerWhite = 1;
     public const int WinnerBlack = 2;
     public const int Draw = 3;
     public const int Stalemate = 4;
 
-    public static string String(int result) {
-        switch (result) {
+    public static string String(int result)
+    {
+        switch (result) 
+        {
             case WinnerWhite:
                 return "Checkmate! White wins";
             case WinnerBlack:
@@ -30,12 +34,14 @@ public static class GameResult {
     }
 }
 
-public enum PlayColor {
+public enum PlayColor 
+{
     White,
     Black
 }
 
-public enum GameMode {
+public enum GameMode 
+{
     Human_vs_Human,
     Human_vs_AI,
     AI_vs_AI,
@@ -52,7 +58,7 @@ public class GameSetting : MonoBehaviour
     public GameMode gameMode = GameMode.Human_vs_Human;
     public AIType opponentAI = AIType.V1;
     public PlayColor colorToPlayForHuman = PlayColor.White;
-    public AIType AI_1 = AIType.V1;
+    public AIType AI_1 = AIType.V0;
     public AIType AI_2 = AIType.V1;
     public PlayColor colorToPlayForAI_1 = PlayColor.White;
 
@@ -61,22 +67,28 @@ public class GameSetting : MonoBehaviour
         Board.InitCallback += Init;
         Board.ResultCallback += Result;
 
-        if (runTest) {
+        if (runTest) 
+        {
             StartCoroutine(RunTest());
-        } else {
+        } else 
+        {
             Init();
         }
     }
 
-    void OnDestroy() {
+    void OnDestroy() 
+    {
         Board.InitCallback -= Init;
         Board.ResultCallback -= Result;
     }
 
-    IEnumerator RunTest() {
+    IEnumerator RunTest() 
+    {
         List<KeyValuePair<string, int>> testcases = Test.TestCaseReader();
-        if (testcases != null) {
-            foreach(KeyValuePair<string, int> testcase in testcases) {
+        if (testcases != null) 
+        {
+            foreach(KeyValuePair<string, int> testcase in testcases) 
+            {
                 Test.MoveCountTest(testcase.Key, testcase.Value);
                 yield return null;
             }
@@ -84,38 +96,49 @@ public class GameSetting : MonoBehaviour
         }
     }
 
-    public void Init() {
+    public void Init() 
+    {
         string fen = useCustomFen ? customFen : defaultFen;
         Board.Initialize(fen);
+        AIExecutor.Initialize();
     }
 
-    public void Result() {
-        if (Board.Status == GameStatus.AfterGame) {
+    public void Result() 
+    {
+        if (Board.Status == GameStatus.AfterGame) 
+        {
             Logger.Log(GameResult.String(Board.Result));
         } 
     }
 
-    public int PieceColor(PlayColor playColor) {
-        if (playColor == PlayColor.White) {
+    public int PieceColor(PlayColor playColor) 
+    {
+        if (playColor == PlayColor.White) 
+        {
             return Piece.White;
         } else {
             return Piece.Black;
         }
     }
 
-    void Update() {
+    void Update() 
+    {
         // テスト時・ゲーム外・AI未使用時は実行しない
-        if (runTest || Board.Status != GameStatus.InGame || gameMode == GameMode.Human_vs_Human) {
+        if (runTest || Board.Status != GameStatus.InGame || gameMode == GameMode.Human_vs_Human) 
+        {
             return;
         }
         // 人対AIの場合
-        if (gameMode == GameMode.Human_vs_AI & (Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove))) {
+        if (gameMode == GameMode.Human_vs_AI && Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove)) 
+        {
             StartCoroutine(AIExecutor.FindMove(opponentAI));
         }
 
         // AI対AIの場合
-        if (gameMode == GameMode.AI_vs_AI) {
-            if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) {
+        if (gameMode == GameMode.AI_vs_AI) 
+        {
+            if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) 
+            {
                 StartCoroutine(AIExecutor.FindMove(AI_1));
             } else {
                 StartCoroutine(AIExecutor.FindMove(AI_2));

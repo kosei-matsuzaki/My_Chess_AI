@@ -1,11 +1,13 @@
 using System;
 using UnityEngine;
 
-public class Sound: MonoBehaviour {
+public class Sound: MonoBehaviour 
+{
     private AudioSource audioSource;
     public AudioClip invalidMoveSound, selfMoveSound, captureSound, castleSound, promoteSound, checkSound, checkmateSound;
 
-    void Start() {
+    void Start() 
+    {
         SoundHelper.InvalidMoveSoundCallback += PlayInvalidMoveSound;
         SoundHelper.SelfMoveSoundCallback += PlaySelfMoveSound;
         SoundHelper.CaptureSoundCallback += PlayCaptureSound;
@@ -15,7 +17,8 @@ public class Sound: MonoBehaviour {
         audioSource = GetComponent<AudioSource>();
     }
 
-    void OnDestroy() {
+    void OnDestroy() 
+    {
         SoundHelper.InvalidMoveSoundCallback -= PlayInvalidMoveSound;
         SoundHelper.SelfMoveSoundCallback -= PlaySelfMoveSound;
         SoundHelper.CaptureSoundCallback -= PlayCaptureSound;
@@ -23,31 +26,38 @@ public class Sound: MonoBehaviour {
         SoundHelper.PromoteSoundCallback -= PlayPromoteSound;
     }
 
-    void PlayInvalidMoveSound() {
+    void PlayInvalidMoveSound() 
+    {
         audioSource.PlayOneShot(invalidMoveSound);
     }
 
-    void PlaySelfMoveSound() {
+    void PlaySelfMoveSound() 
+    {
         audioSource.PlayOneShot(selfMoveSound);
     }
 
-    void PlayCaptureSound() {
+    void PlayCaptureSound() 
+    {
         audioSource.PlayOneShot(captureSound);
     }
 
-    void PlayCastleSound() {
+    void PlayCastleSound() 
+    {
         audioSource.PlayOneShot(castleSound);
     }
 
-    void PlayPromoteSound() {
+    void PlayPromoteSound() 
+    {
         audioSource.PlayOneShot(promoteSound);
     }
 
-    void PlayCheckSound() {
+    void PlayCheckSound() 
+    {
         audioSource.PlayOneShot(checkSound);
     }
 
-    void PlayCheckmateSound() {
+    void PlayCheckmateSound() 
+    {
         audioSource.PlayOneShot(checkmateSound);
     }
 
@@ -63,28 +73,35 @@ public static class SoundHelper
     public static event Action CastleSoundCallback;
     public static event Action PromoteSoundCallback;
 
-    private static void PlayInvalidMoveSound() {
+    private static void PlayInvalidMoveSound() 
+    {
         InvalidMoveSoundCallback.Invoke();
     }
 
-    private static void PlaySelfMoveSound() {
+    private static void PlaySelfMoveSound() 
+    {
         SelfMoveSoundCallback.Invoke();
     }
 
-    private static void PlayCaptureSound() {
+    private static void PlayCaptureSound() 
+    {
         CaptureSoundCallback.Invoke();
     }
 
-    private static void PlayCastleSound() {
+    private static void PlayCastleSound() 
+    {
         CastleSoundCallback.Invoke();
     }
 
-    private static void PlayPromoteSound() {
+    private static void PlayPromoteSound() 
+    {
         PromoteSoundCallback.Invoke();
     }
 
-    public static void PlaySound(int type) {
-        switch (type) {
+    public static void PlaySound(int type) 
+    {
+        switch (type) 
+        {
             case Move.CaptureFlag:
             case Move.EnPassantCaptureFlag:
             case Move.PromoteToBishopFlag | Move.CaptureFlag:
