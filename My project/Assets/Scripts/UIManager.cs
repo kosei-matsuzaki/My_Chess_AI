@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 public class UIManager : MonoBehaviour
 {
-    public static int boardTransform = -2;
+    public static int squareTransform = -2;
     public GameObject buttonPrefab;
     public Transform parentTransform;
 

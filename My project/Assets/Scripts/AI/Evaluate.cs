@@ -100,7 +100,7 @@ public static class Evaluation
 
     public static int EvaluateWithPosition() 
     {
-        int evaluation = Board.EvaluationValue[BoardHelper.WhiteIndex] - Board.EvaluationValue[BoardHelper.BlackIndex];
+        int evaluation = Board.EvaluationValue[Board.WhiteIndex] - Board.EvaluationValue[Board.BlackIndex];
 
         int perspective = Board.IsWhiteToMove ? 1 : -1;
         return evaluation * perspective;
@@ -198,7 +198,7 @@ public static class Evaluation
             int movePieceType = Piece.Type(Board.Square[move.StartSquare]);
             int capturePieceType = Piece.Type(Board.Square[move.TargetSquare]);
 
-            if (MoveHelper.IsMove(move, firstMoveToSearch))
+            if (Move.SameMove(move, firstMoveToSearch))
             {
                 scoredMoves.Add((move, int.MaxValue));
                 continue;
@@ -209,9 +209,9 @@ public static class Evaluation
                 moveScoreGuess = 10 * GetPieceValue(capturePieceType) - GetPieceValue(movePieceType);
             }
 
-            if (MoveHelper.IsPromote(move.MoveFlag, out int promotePieceType))
+            if (move.IsPromotion)
             {
-                moveScoreGuess += GetPieceValue(promotePieceType);
+                moveScoreGuess += GetPieceValue(move.PromotionPieceType);
             }
 
             if (Board.OpponentAttackingSquaresByPawns.Contains(move.TargetSquare))

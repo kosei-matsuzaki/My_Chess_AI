@@ -57,7 +57,7 @@ public class BoardRenderer: MonoBehaviour {
             {   
                 int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
-                var position = new Vector2(-3.5f + file + UIManager.boardTransform, -3.5f + rank);
+                var position = new Vector2(-3.5f + file + UIManager.squareTransform, -3.5f + rank);
 
                 DrawSquare(squareColor, position);
 
@@ -94,7 +94,7 @@ public class BoardRenderer: MonoBehaviour {
             }
         } 
         // 移動候補地
-        else if (!MoveHelper.IsNull(move)) 
+        else if (!move.IsNull) 
         {
             if (BoardHelper.IsLightSquare(square)) 
             {

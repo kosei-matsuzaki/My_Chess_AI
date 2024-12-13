@@ -304,7 +304,6 @@ GameObject:
   - component: {fileID: 871257804}
   - component: {fileID: 871257803}
   - component: {fileID: 871257802}
-  - component: {fileID: 871257796}
   - component: {fileID: 871257801}
   - component: {fileID: 871257797}
   m_Layer: 0
@@ -329,18 +328,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &871257796
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 871257790}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eba40b7e79a218a4abcc98a1b5da0d68, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!82 &871257797
 AudioSource:
   m_ObjectHideFlags: 0
@@ -532,14 +519,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  runTest: 0
-  useCustomFen: 1
+  runTest: 1
+  useCustomFen: 0
   customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
   gameMode: 1
-  opponentAI: 4
+  opponentAI: 2
   colorToPlayForHuman: 0
-  AI_1: 2
-  AI_2: 3
+  AI_1: 0
+  AI_2: 2
   colorToPlayForAI_1: 0
 --- !u!1 &1058914712
 GameObject:

@@ -1,3 +1,5 @@
+1:r3k1r1/1p3p1p/p3p3/4P3/b1qN4/3nB2P/P4PP1/R1Q3KR w - - 0 1
+2:r3k1r1/pp3p1p/4p3/4P3/b1qN4/3nB2P/P4PP1/R1Q3KR b - - 0 1
 4:rnbq1k1r/pp1Pbppp/8/2p5/2B5/8/PPP1N1PP/RNBK3R b - -
 4:3r3k/1b2rpp1/p2qpN1p/1p6/4pP1Q/P5R1/1PP3PP/5R1K w - -
 4:r3k1r1/pp3p1p/4p3/4n3/b1qNP3/4B2P/P4PP1/R1Q3KR b - -

@@ -48,40 +48,6 @@ public static class Piece
     }
 }
 
-public class PieceList : IEnumerable<int>
-{
-    private List<int> SquareIndices;
-    public PieceList () 
-    {
-        SquareIndices = new List<int>();
-    }
-
-    public void AddPieceAtSquare(int square)
-    { 
-        SquareIndices.Add(square);
-    }
-
-    public void RemovePieceAtSquare(int square)
-    {
-        SquareIndices.Remove(square);
-    }
-
-    public int Get(int index) 
-    {
-        return SquareIndices[index];
-    }
-
-    public IEnumerator<int> GetEnumerator()
-    {
-        return SquareIndices.GetEnumerator();
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
-}
-
 public class PieceMove {
     public static readonly int[] DirectionOffsets = { 8, -8, -1, 1, 7, -7, 9, -9 }; // 隣接マスのインデックス差分
     public static readonly HashSet<int> HorizontalDirectionOffsets = new HashSet<int> {-1, 1}; // 横方向の移動
@@ -140,8 +106,8 @@ public class PieceMove {
 
                 // ポーンキャプチャ
                 SquaresToSearchForPawnCapture[square] = new int[2][];
-                SquaresToSearchForPawnCapture[square][BoardHelper.WhiteIndex] = new int[0];
-                SquaresToSearchForPawnCapture[square][BoardHelper.BlackIndex] = new int[0];
+                SquaresToSearchForPawnCapture[square][Board.WhiteIndex] = new int[0];
+                SquaresToSearchForPawnCapture[square][Board.BlackIndex] = new int[0];
 
                 var whitePawnCaptures = new List<int>();
                 var blackPawnCaptures = new List<int>();
@@ -151,8 +117,8 @@ public class PieceMove {
                     int targetSquare = square + captureOffset;
                     if (ValidOffsetForPawnCapture(square, targetSquare, captureOffset))
                     {
-                        int colorIndex = captureOffset > 0 ? BoardHelper.WhiteIndex : BoardHelper.BlackIndex;
-                        if (colorIndex == BoardHelper.WhiteIndex)
+                        int colorIndex = captureOffset > 0 ? Board.WhiteIndex : Board.BlackIndex;
+                        if (colorIndex == Board.WhiteIndex)
                         {
                             whitePawnCaptures.Add(targetSquare);
                         }
@@ -162,8 +128,8 @@ public class PieceMove {
                         }
                     }
                 }
-                SquaresToSearchForPawnCapture[square][BoardHelper.WhiteIndex] = whitePawnCaptures.ToArray();
-                SquaresToSearchForPawnCapture[square][BoardHelper.BlackIndex] = blackPawnCaptures.ToArray();
+                SquaresToSearchForPawnCapture[square][Board.WhiteIndex] = whitePawnCaptures.ToArray();
+                SquaresToSearchForPawnCapture[square][Board.BlackIndex] = blackPawnCaptures.ToArray();
             }
         }
     }

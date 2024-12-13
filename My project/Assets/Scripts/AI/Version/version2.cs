@@ -51,8 +51,8 @@ public static class V2
         }
         if (depth == 0) 
         {
-            int friendlyKingSquare = Board.PieceLists[Piece.King | BoardHelper.FriendlyColor()].Get(0);
-            int opponentKingSquare = Board.PieceLists[Piece.King | BoardHelper.OpponentColor()].Get(0);
+            int friendlyKingSquare = Board.PieceLists[Piece.King | Board.ColorToMove][0];
+            int opponentKingSquare = Board.PieceLists[Piece.King | Board.OpponentColor][0];
             
             int evaluation = SearchAllCaptures(int.MinValue + 1, int.MaxValue);
             if (BoardHelper.IsEndGame())

@@ -11,35 +11,32 @@ public class Opponent {
         
         // 相手側の次の手番での攻撃対象の検索
         // ポーン
-        foreach (int pawnSquare in Board.PieceLists[Piece.Pawn | BoardHelper.OpponentColor()]) 
+        for (int i = 0; i < Board.PieceLists[Piece.Pawn | Board.OpponentColor].Count; i++) 
         {
-            ResolvePawnMoves(pawnSquare);
-        }
-        // ルーク
-        foreach (int rookSquare in Board.PieceLists[Piece.Rook | BoardHelper.OpponentColor()]) 
-        {
-            ResolveSlidingMoves(rookSquare, Piece.Rook);
-        }
-        // ビショップ
-        foreach (int bishopSquare in Board.PieceLists[Piece.Bishop | BoardHelper.OpponentColor()]) 
-        {
-            ResolveSlidingMoves(bishopSquare, Piece.Bishop);
-        }
-        // クイーン
-        foreach (int queenSquare in Board.PieceLists[Piece.Queen | BoardHelper.OpponentColor()]) 
-        {
-            ResolveSlidingMoves(queenSquare, Piece.Queen);
+            ResolvePawnMoves(Board.PieceLists[Piece.Pawn | Board.OpponentColor][i]);
         }
         // ナイト
-        foreach (int knightSquare in Board.PieceLists[Piece.Knight | BoardHelper.OpponentColor()]) 
+        for (int i = 0; i < Board.PieceLists[Piece.Knight | Board.OpponentColor].Count; i++) 
         {
-            ResolveKnightMoves(knightSquare);
+            ResolveKnightMoves(Board.PieceLists[Piece.Knight | Board.OpponentColor][i]);
+        }
+        // ビショップ
+        for (int i = 0; i < Board.PieceLists[Piece.Bishop | Board.OpponentColor].Count; i++) 
+        {
+            ResolveSlidingMoves(Board.PieceLists[Piece.Bishop | Board.OpponentColor][i], Piece.Bishop);
+        }
+        // クイーン
+        for (int i = 0; i < Board.PieceLists[Piece.Queen | Board.OpponentColor].Count; i++) 
+        {
+            ResolveSlidingMoves(Board.PieceLists[Piece.Queen | Board.OpponentColor][i], Piece.Queen);
+        }
+        // ルーク
+        for (int i = 0; i < Board.PieceLists[Piece.Rook | Board.OpponentColor].Count; i++) 
+        {
+            ResolveSlidingMoves(Board.PieceLists[Piece.Rook | Board.OpponentColor][i], Piece.Rook);
         }
         // キング
-        foreach (int kingSquare in Board.PieceLists[Piece.King | BoardHelper.OpponentColor()]) 
-        {
-            ResolveKingMoves(kingSquare);
-        }
+        ResolveKingMoves(Board.PieceLists[Piece.King | Board.OpponentColor][0]);
     }
 
     static void ResolveSlidingMoves(int startSquare, int piece) 
@@ -47,7 +44,7 @@ public class Opponent {
         int startDirIndex = Piece.IsType (piece, Piece.Bishop) ? 4 : 0;
         int endDirIndex = Piece.IsType(piece, Piece.Rook) ? 4 : 8;
 
-        int enPassantRank = Piece.IsColor(BoardHelper.OpponentColor(), Piece.White) ? 3 : 4;
+        int enPassantRank = Piece.IsColor(Board.OpponentColor, Piece.White) ? 3 : 4;
 
         for (int directionIndex = startDirIndex; directionIndex < endDirIndex; directionIndex++) 
         {
@@ -80,9 +77,9 @@ public class Opponent {
                             int target = startSquare + PieceMove.DirectionOffsets[directionIndex] * (i + 1);
                             int pieceOnTarget = Board.Square[target];
                             // 自分のキングに到達したらアンパサン例外対象に追加し、探索終了
-                            if (Piece.IsType(pieceOnTarget, Piece.King) && Piece.IsColor(pieceOnTarget, BoardHelper.FriendlyColor())) 
+                            if (Piece.IsType(pieceOnTarget, Piece.King) && Piece.IsColor(pieceOnTarget, Board.ColorToMove)) 
                             {
-                                int dir = Piece.IsColor(BoardHelper.OpponentColor(), Piece.White) ? -1 : 1;
+                                int dir = Piece.IsColor(Board.OpponentColor, Piece.White) ? -1 : 1;
                                 Board.OpponentEnpassantExceptionTargetSquare = enPassantExceptionSquare + 8 * dir;
                                 break;
                             } 
@@ -106,13 +103,13 @@ public class Opponent {
                     cacheSquares.Add(targetSquare);
 
                     // 相手自身の駒があればその方向の探索終了
-                    if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.OpponentColor())) 
+                    if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor)) 
                     {
                         // 例外としてアンパサンによるピン解除のチェック
                         if (Piece.IsType(pieceOnTargetSquare, Piece.Pawn) && BoardHelper.Rank(targetSquare) == enPassantRank & PieceMove.HorizontalDirectionOffsets.Contains(direction)) 
                         {
                             needSearchEnPassantExecption = true;
-                            enPassantExceptionColor = BoardHelper.OpponentColor();
+                            enPassantExceptionColor = Board.OpponentColor;
                             enPassantExceptionSquare = targetSquare;
                             continue;
                         }
@@ -120,7 +117,7 @@ public class Opponent {
                     }
 
                     // 自分の駒があった場合
-                    if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor())) 
+                    if (Piece.IsColor(pieceOnTargetSquare, Board.ColorToMove)) 
                     {
                         // キングの場合、チェック阻止マスを設定し、探索は継続
                         if (Piece.IsType(pieceOnTargetSquare, Piece.King)) 
@@ -147,7 +144,7 @@ public class Opponent {
                             if (Piece.IsType(pieceOnTargetSquare, Piece.Pawn) && BoardHelper.Rank(targetSquare) == enPassantRank & (direction == 1 || direction == -1)) 
                             {
                                 needSearchEnPassantExecption = true;
-                                enPassantExceptionColor = BoardHelper.FriendlyColor();
+                                enPassantExceptionColor = Board.ColorToMove;
                                 enPassantExceptionSquare = targetSquare + direction;
                             }
                         }
@@ -160,7 +157,7 @@ public class Opponent {
                     if (pieceOnTargetSquare != Piece.None) 
                     {
                         // ピン列に自分のキングがあった場合
-                        if (Piece.IsType(pieceOnTargetSquare, Piece.King) && Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()))
+                        if (Piece.IsType(pieceOnTargetSquare, Piece.King) && Piece.IsColor(pieceOnTargetSquare, Board.ColorToMove))
                         {
                             // ピン列に追加
                             Board.OpponentPinningSquaresLists.Add(cacheSquares);
@@ -186,7 +183,7 @@ public class Opponent {
             Board.OpponentAttackingSquares.Add(targetSquare);
 
             // チェック状態ならチェックピースの更新をする
-            if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) && Piece.IsType(pieceOnTargetSquare, Piece.King)) 
+            if (Piece.IsColor(pieceOnTargetSquare, Board.ColorToMove) && Piece.IsType(pieceOnTargetSquare, Piece.King)) 
             {
                 Board.OpponentCheckRelatedSquares.Add(startSquare);
                 Board.OpponentCheckingPiecesCount ++;
@@ -207,7 +204,7 @@ public class Opponent {
 
     static void ResolvePawnMoves(int startSquare) 
     {
-        int colorIndex = BoardHelper.ColorIndexFromColor(BoardHelper.OpponentColor());
+        int colorIndex = BoardHelper.ColorIndexFromColor(Board.OpponentColor);
         foreach (int targetSquare in PieceMove.SquaresToSearchForPawnCapture[startSquare][colorIndex])
         {   
             //　攻撃対象マスに追加
@@ -216,7 +213,7 @@ public class Opponent {
             Board.OpponentAttackingSquaresByPawns.Add(targetSquare);
 
             // チェック状態ならチェックピースの更新をする
-            if (Piece.IsColor(pieceOnTargetSquare, BoardHelper.FriendlyColor()) && Piece.IsType(pieceOnTargetSquare, Piece.King)) 
+            if (Piece.IsColor(pieceOnTargetSquare, Board.ColorToMove) && Piece.IsType(pieceOnTargetSquare, Piece.King)) 
             {
                 Board.OpponentCheckRelatedSquares.Add(startSquare);
                 Board.OpponentCheckingPiecesCount ++;

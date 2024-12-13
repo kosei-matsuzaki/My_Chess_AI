@@ -99,7 +99,7 @@ public class GameSetting : MonoBehaviour
     public void Init() 
     {
         string fen = useCustomFen ? customFen : defaultFen;
-        Board.Initialize(fen);
+        Board.LoadPosition(fen);
         AIExecutor.Initialize();
     }
 
