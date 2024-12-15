@@ -81,10 +81,10 @@ public static class V2
 
         for (int i = 0; i < moves.Count; i++)
         {
-            Board.MakeMove(moves[i]);
+            Board.MakeMove(moves[i], inSearch: true);
             int extension = CalculateExtensionDepth(moves[i], numExtensions);
             int evaluation = -Search(depth - 1 + extension, plyFromRoot + 1, -beta, -alpha, numExtensions + extension);
-            Board.UnmakeMove(moves[i]);
+            Board.UnmakeMove(moves[i], inSearch: true);
 
             if (AIExecutor.SearchCancelled) 
             {
@@ -148,9 +148,9 @@ public static class V2
 
         foreach(Move captureMove in captureMoves) 
         {
-            Board.MakeMove(captureMove);
+            Board.MakeMove(captureMove, inSearch: true);
             evaluation = -SearchAllCaptures(-beta, -alpha);
-            Board.UnmakeMove(captureMove);
+            Board.UnmakeMove(captureMove, inSearch: true);
             
             if (evaluation >= beta)
                 return beta;

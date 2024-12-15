@@ -98,9 +98,9 @@ public class Test
 
         foreach (Move move in moves) 
         {
-            Board.MakeMove(move);
+            Board.MakeMove(move, inSearch: true);
             TestInfo i = CountMove(depth - 1, testingDepth, dict, stopwatch);
-            Board.UnmakeMove(move);
+            Board.UnmakeMove(move, inSearch: true);
 
             if (depth == testingDepth) 
             {
@@ -131,8 +131,8 @@ public class Test
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
-                //FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                //FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

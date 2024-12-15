@@ -91,7 +91,7 @@ public static class AIExecutor
     {
         Board.RenderBoard(move.TargetSquare, move.StartSquare, -1);
 
-        Board.MakeMoveAndRenderPieces(move);
+        Board.MakeMove(move, inSearch: false);
 
         SoundHelper.PlaySound(move.MoveFlag);
     }

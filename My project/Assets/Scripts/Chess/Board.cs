@@ -174,35 +174,6 @@ public static class Board
         RenderBoardCallback.Invoke();
     }
 
-    // 手の実行
-    public static void MakeMoveAndRenderPieces(Move move) 
-    {
-        // ゲームが始まっていなかったら開始する
-        Status = GameStatus.InGame;
-        
-        // 盤面の更新
-        MakeMove(move);
-        
-        // 候補手の更新
-        MoveGenerator.GenerateMoves();
-
-        // ゲームの終了
-        if (MoveGenerator.moves.Count == 0) 
-        {
-            Status = GameStatus.AfterGame;
-            if (PlayerInCheck) 
-            {
-                Result = IsWhiteToMove ? GameResult.WinnerBlack : GameResult.WinnerWhite;
-            } else {
-                Result = GameResult.Stalemate;
-            }
-            ResultCallback.Invoke();
-        }
-
-        // ボードの再描画
-        RenderPieceCallback.Invoke();
-    }
-
     // 手のやり直し
     public static void UnmakeMoveAndRenderPieces() 
     {
@@ -211,7 +182,7 @@ public static class Board
         if (MoveHistory.Count >= 0) 
         {
             // 盤面の更新
-            UnmakeMove(MoveHistory.Peek());
+            UnmakeMove(MoveHistory.Peek(), inSearch: false);
             
             // 候補手の更新
             MoveGenerator.GenerateMoves();
@@ -229,7 +200,7 @@ public static class Board
 
 
     // 駒を動かす
-    public static void MakeMove(Move move) 
+    public static void MakeMove(Move move, bool inSearch = false) 
     {   
         int moveFlag = move.MoveFlag;
 
@@ -430,15 +401,38 @@ public static class Board
         newZobristKey ^= Zobrist.sideToMove;
 
         // 履歴の追加
+        if (!inSearch)
+        {
+            Status = GameStatus.InGame;
+
+            // 候補手の更新
+            MoveGenerator.GenerateMoves();
+
+            // ゲームの終了
+            if (MoveGenerator.moves.Count == 0) 
+            {
+                Status = GameStatus.AfterGame;
+                if (PlayerInCheck) 
+                {
+                    Result = IsWhiteToMove ? GameResult.WinnerBlack : GameResult.WinnerWhite;
+                } else {
+                    Result = GameResult.Stalemate;
+                }
+                ResultCallback.Invoke();
+            }
+
+            // ボードの再描画
+            RenderPieceCallback.Invoke();
+        }
+
         MoveHistory.Push(move);
 
         GameState newState = new(capturedPieceType, newEnPassantSquare, newCastlingRights, newZobristKey);
         GameStateHistory.Push(newState);
         CurrentGameState = newState;
 
-
         // 手番の更新
-        BoardHelper.ChangeColorToMove();
+        IsWhiteToMove = !IsWhiteToMove;
     }
 
     // ルークまたはキングの移動によるキャスリングの更新のヘルパー関数
@@ -453,6 +447,10 @@ public static class Board
         {
             newCastlingRights &= GameState.ClearWhiteQueensideMask;
         }
+        else if (startSquare == BoardHelper.e1)
+        {
+            newCastlingRights &= 0b1100;
+        }
         if (targetSquare == BoardHelper.h8 || startSquare == BoardHelper.h8)
         {
             newCastlingRights &= GameState.ClearBlackKingsideMask;
@@ -461,16 +459,20 @@ public static class Board
         {
             newCastlingRights &= GameState.ClearBlackQueensideMask;
         }
+        else if (startSquare == BoardHelper.e8)
+        {
+            newCastlingRights &= 0b0011;
+        }
 
         return newCastlingRights;
     }
 
 
     // 駒を戻す
-    public static void UnmakeMove(Move move) 
+    public static void UnmakeMove(Move move, bool inSearch = false) 
     {
         // 手番の更新
-        BoardHelper.ChangeColorToMove();
+        IsWhiteToMove = !IsWhiteToMove;
 
         int moveFlag = move.MoveFlag;
 
@@ -528,7 +530,7 @@ public static class Board
                 Evaluation.UpdateEvaluationValue(movedFrom, movedPieceType, ColorToMove, Evaluation.Add);
 
                 // 移動先
-                Square[movedTo] = capturedPiece;
+                Square[movedTo] = Piece.None;
                 PieceLists[movedPiece].RemovePieceAtSquare(movedTo);
                 Evaluation.UpdateEvaluationValue(movedTo, movedPieceType, ColorToMove, Evaluation.Delete);
                 
@@ -609,6 +611,28 @@ public static class Board
                 break;
         }
 
+
+
+        if (!inSearch)
+        {
+            Status = GameStatus.InGame;
+
+            if (MoveHistory.Count >= 0) 
+            {   
+                // 候補手の更新
+                MoveGenerator.GenerateMoves();
+
+                // 選択情報の更新
+                TargetSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().TargetSquare : -1;
+                PreviousStartSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().StartSquare : -1;
+                StartSquare = -1;
+
+                // 再描画
+                RenderBoardCallback.Invoke();
+                RenderPieceCallback.Invoke();
+            }
+        }
+
         // 履歴の更新
         MoveHistory.Pop();
         GameStateHistory.Pop();
@@ -647,11 +671,6 @@ public static class BoardHelper {
             return Board.BlackIndex;
         }
         return -1;
-    }
-
-    public static void ChangeColorToMove() 
-    {
-        Board.IsWhiteToMove = !Board.IsWhiteToMove;
     }
 
     public static int OppositeColor(int color) 

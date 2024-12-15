@@ -72,7 +72,7 @@ public class PieceRenderer : MonoBehaviour
             {
                 pieceSelected = false;
                 Board.RenderBoard(targetSquare, Board.StartSquare, -1);
-                Board.MakeMoveAndRenderPieces(move);
+                Board.MakeMove(move, inSearch: false);
                 SoundHelper.PlaySound(move.MoveFlag);
             }
 

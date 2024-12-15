@@ -73,9 +73,9 @@ public static class V1
 
         for (int i = 0; i < moves.Count; i++)
         {
-            Board.MakeMove(moves[i]);
+            Board.MakeMove(moves[i], inSearch: true);
             int evaluation = -Search(depth - 1, plyFromRoot + 1, -beta, -alpha);
-            Board.UnmakeMove(moves[i]);
+            Board.UnmakeMove(moves[i], inSearch: true);
 
             if (AIExecutor.SearchCancelled) 
                 return 0;
@@ -116,9 +116,9 @@ public static class V1
 
         foreach(Move captureMove in captureMoves) 
         {
-            Board.MakeMove(captureMove);
+            Board.MakeMove(captureMove, inSearch: true);
             evaluation = -SearchAllCaptures(-beta, -alpha);
-            Board.UnmakeMove(captureMove);
+            Board.UnmakeMove(captureMove, inSearch: true);
             
             if (evaluation >= beta)
                 return beta;
