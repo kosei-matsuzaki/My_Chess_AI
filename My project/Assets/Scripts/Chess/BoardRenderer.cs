@@ -33,22 +33,17 @@ public class BoardRenderer: MonoBehaviour {
     void RenderBoard()
     {   
         // 既存のオブジェクトの削除
-        if (board.Count != 0) 
+        foreach (GameObject square in board)
         {
-            foreach (GameObject square in board)
-            {
-                Destroy(square);
-            }
-            board.Clear();
+            Destroy(square);
         }
-        if (labels.Count != 0) 
+        board.Clear();
+
+        foreach (GameObject label in labels)
         {
-            foreach (GameObject label in labels)
-            {
-                Destroy(label);
-            }
-            labels.Clear();
+            Destroy(label);
         }
+        labels.Clear();
 
         // オブジェクト新規作成
         for (int file = 0; file < 8; file++)
@@ -65,8 +60,6 @@ public class BoardRenderer: MonoBehaviour {
                 {
                     CreateLabel((rank + 1).ToString(), LabelColor(square), position, new Vector2(-0.35f, 0.35f));
                 }
-
-                // 最下段の行に文字を表示
                 if (rank == 0)
                 {
                     char fileLabel = Utility.SymbolFromFile[file];
@@ -79,9 +72,10 @@ public class BoardRenderer: MonoBehaviour {
     // マスの色の決定
     Color SquareColor(int square) 
     {
-        bool isStartSquare = square == Board.StartSquare || square == Board.PreviousStartSquare;
-        bool isTargetSquare = square == Board.TargetSquare;
-        Move move = MoveGenerator.FindMove(Board.StartSquare, square);
+        bool isStartSquare = !Board.PrevMove.IsNull && square == Board.PrevMove.StartSquare;
+        bool isTargetSquare = !Board.PrevMove.IsNull && square == Board.PrevMove.TargetSquare;
+        bool isSelectedSquare = square == Board.SelectedSquare;
+        Move move = MoveGenerator.FindMove(Board.SelectedSquare, square);
 
         // ハイライトのマス
         if (highlightSquares.Any(s => s == square)) 
@@ -104,7 +98,7 @@ public class BoardRenderer: MonoBehaviour {
             }
         } 
         // 選択ピース
-        else if (isStartSquare || isTargetSquare) 
+        else if (isStartSquare || isTargetSquare || isSelectedSquare) 
         { 
             if (BoardHelper.IsLightSquare(square)) 
             {
@@ -156,7 +150,7 @@ public class BoardRenderer: MonoBehaviour {
         var textMeshPro = label.AddComponent<TextMeshPro>();
         textMeshPro.text = text;
         textMeshPro.color = color;
-        textMeshPro.fontSize = 100; // Adjust size for TextMeshPro
+        textMeshPro.fontSize = 100;
         textMeshPro.alignment = TextAlignmentOptions.Center;
         textMeshPro.fontStyle = FontStyles.Bold;
 
@@ -193,12 +187,12 @@ public class BoardRenderer: MonoBehaviour {
         // 右クリック
         if (Input.GetMouseButtonDown(1))
         {
-            startMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMouseWorldPosition(), -2f);
+            startMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMousePosition(), -2f);
         }
         // 右クリック解除
         if (Input.GetMouseButtonUp(1))
         {   
-            Vector3 endMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMouseWorldPosition(), -2f);
+            Vector3 endMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMousePosition(), -2f);
             int startSquare = Mouse.PositionToSquare(startMousePosition);
             int endSquare = Mouse.PositionToSquare(endMousePosition);
             // 盤面外の場合は矢印を作らない

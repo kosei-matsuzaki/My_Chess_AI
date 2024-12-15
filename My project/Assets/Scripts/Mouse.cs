@@ -3,7 +3,7 @@ using UnityEngine;
 public class Mouse
 {   
     // カーソル座標の取得
-    public static Vector3 GetMouseWorldPosition()
+    public static Vector3 GetMousePosition()
     {
         Vector3 mousePos = Input.mousePosition;
 

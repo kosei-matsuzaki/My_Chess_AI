@@ -78,21 +78,11 @@ public static class AIExecutor
 
         Thread.Sleep(MaxSearchTime);
         SearchCancelled = true;
+        Logger.Log($"Move: {Utility.FromMoveToString(searchInfo.BestMove)}, Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, Transposition found: {searchInfo.TranspositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.Evaluation}");
 
         yield return null;
-        
-        Logger.Log($"Move: {Utility.FromMoveToString(searchInfo.BestMove)}, Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, Transposition found: {searchInfo.TranspositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.Evaluation}");
-        MakeMoveForAI(searchInfo.BestMove);
 
+        Board.MakeMove(searchInfo.BestMove, inSearch: false);
         isExecutingMove = false;
-    }
-
-    public static void MakeMoveForAI(Move move)
-    {
-        Board.RenderBoard(move.TargetSquare, move.StartSquare, -1);
-
-        Board.MakeMove(move, inSearch: false);
-
-        SoundHelper.PlaySound(move.MoveFlag);
     }
 }

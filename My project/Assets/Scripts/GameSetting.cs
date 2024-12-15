@@ -9,6 +9,19 @@ public static class GameStatus
     public const int AfterGame = 2;
 }
 
+public enum PlayColor 
+{
+    White,
+    Black
+}
+
+public enum GameMode 
+{
+    Human_vs_Human,
+    Human_vs_AI,
+    AI_vs_AI,
+}
+
 public static class GameResult 
 {
     public const int None = 0;
@@ -34,19 +47,6 @@ public static class GameResult
     }
 }
 
-public enum PlayColor 
-{
-    White,
-    Black
-}
-
-public enum GameMode 
-{
-    Human_vs_Human,
-    Human_vs_AI,
-    AI_vs_AI,
-}
-
 public class GameSetting : MonoBehaviour
 {   
     public bool runTest = false;
@@ -58,6 +58,7 @@ public class GameSetting : MonoBehaviour
     public GameMode gameMode = GameMode.Human_vs_Human;
     public AIType opponentAI = AIType.V1;
     public PlayColor colorToPlayForHuman = PlayColor.White;
+    
     public AIType AI_1 = AIType.V0;
     public AIType AI_2 = AIType.V1;
     public PlayColor colorToPlayForAI_1 = PlayColor.White;

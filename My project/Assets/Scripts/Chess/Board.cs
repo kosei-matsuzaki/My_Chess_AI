@@ -16,25 +16,33 @@ public static class Board
     // ゲームの進行状況
     public static int Status;
     public static int Result;
-    public static bool PlayerInCheck;
+
     public static Stack<Move> MoveHistory;
-    public static Stack<GameState> GameStateHistory = new Stack<GameState> ();
+    public static Move PrevMove
+    {
+        get
+        {
+            if (MoveHistory.Count == 0) 
+                return Move.NullMove;
+
+            return MoveHistory.Peek();
+        }
+    }
 
     public static GameState CurrentGameState;
     public static ulong ZobristKey => CurrentGameState.zobristKey;
+    public static Stack<GameState> GameStateHistory = new Stack<GameState> ();
 
 
     // 手番
-    public static bool IsWhiteToMove = true;
+    public static bool IsWhiteToMove;
     public static int ColorToMove => IsWhiteToMove ? Piece.White : Piece.Black;
     public static int OpponentColor => IsWhiteToMove ? Piece.Black : Piece.White;
     public static int MoveColorIndex => IsWhiteToMove ? WhiteIndex : BlackIndex;
     public static int OpponentColorIndex => IsWhiteToMove ? BlackIndex : WhiteIndex;
 
     // 選択状況の記録変数
-    public static int PreviousStartSquare;
-    public static int StartSquare;
-    public static int TargetSquare;
+    public static int SelectedSquare;
 
 
     // 相手の状況
@@ -44,10 +52,10 @@ public static class Board
     public static HashSet<int> OpponentCheckRelatedSquares;
     public static List<HashSet<int>> OpponentPinningSquaresLists;
     public static int OpponentEnpassantExceptionTargetSquare;
+    public static bool PlayerInCheck => OpponentCheckingPiecesCount > 0;
 
 
-
-    // 初期化のコールバック変数
+    // コールバック変数
     public static event Action InitCallback;
 
     // 描画のコールバック変数
@@ -85,11 +93,7 @@ public static class Board
         EvaluationValue = new int[2];
         RemainingPieceCount = 0;
 
-        // その他変数の初期化
-        PreviousStartSquare = -1;
-        StartSquare = -1;
-        TargetSquare = -1;
-        PlayerInCheck = false;
+        SelectedSquare = -1;
     }
 
     public static void LoadPosition (string fen) 
@@ -106,8 +110,8 @@ public static class Board
             if (piece != Piece.None) 
             {
                 Square[squareIndex] = piece;
-                RemainingPieceCount ++;
                 PieceLists[piece].AddPieceAtSquare(squareIndex);
+                RemainingPieceCount ++;
             }
         }
 
@@ -138,7 +142,7 @@ public static class Board
         MoveGenerator.GenerateMoves();
 
         // 再描画
-        RenderAll();
+        Rerender();
     }
 
     public static void ExportPosition () 
@@ -159,45 +163,14 @@ public static class Board
     }
 
     // レンダリング
-    public static void RenderAll() 
-    {
-        RenderBoardCallback.Invoke();
-        RenderPieceCallback.Invoke();
-    }
-
-    // ボードの再描画
-    public static void RenderBoard(int target, int prevStart, int start) 
-    {
-        TargetSquare = target;
-        PreviousStartSquare = prevStart;
-        StartSquare = start;
-        RenderBoardCallback.Invoke();
-    }
-
-    // 手のやり直し
-    public static void UnmakeMoveAndRenderPieces() 
-    {
-        Status = GameStatus.InGame;
-
-        if (MoveHistory.Count >= 0) 
+    public static void Rerender(bool onlyBoard = false) 
+    {   
+        if (!onlyBoard)
         {
-            // 盤面の更新
-            UnmakeMove(MoveHistory.Peek(), inSearch: false);
-            
-            // 候補手の更新
-            MoveGenerator.GenerateMoves();
-
-            // 選択情報の更新
-            TargetSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().TargetSquare : -1;
-            PreviousStartSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().StartSquare : -1;
-            StartSquare = -1;
-
-            // 再描画
-            RenderBoardCallback.Invoke();
             RenderPieceCallback.Invoke();
         }
+        RenderBoardCallback.Invoke();
     }
-
 
     // 駒を動かす
     public static void MakeMove(Move move, bool inSearch = false) 
@@ -222,7 +195,7 @@ public static class Board
         int prevCastlingRights = CurrentGameState.castlingRights;
         int newCastlingRights = CurrentGameState.castlingRights;
 
-        ulong newZobristKey = CurrentGameState.zobristKey;
+        ulong newZobristKey = ZobristKey;
 
         switch (moveFlag) 
         {
@@ -400,7 +373,16 @@ public static class Board
         }
         newZobristKey ^= Zobrist.sideToMove;
 
+        // 手番の更新
+        IsWhiteToMove = !IsWhiteToMove;
+        
         // 履歴の追加
+        MoveHistory.Push(move);
+
+        GameState newState = new(capturedPieceType, newEnPassantSquare, newCastlingRights, newZobristKey);
+        GameStateHistory.Push(newState);
+        CurrentGameState = newState;
+
         if (!inSearch)
         {
             Status = GameStatus.InGame;
@@ -422,17 +404,12 @@ public static class Board
             }
 
             // ボードの再描画
-            RenderPieceCallback.Invoke();
+            SelectedSquare = -1;
+            Rerender();
+
+            // 音の再生
+            SoundHelper.PlaySound(moveFlag);
         }
-
-        MoveHistory.Push(move);
-
-        GameState newState = new(capturedPieceType, newEnPassantSquare, newCastlingRights, newZobristKey);
-        GameStateHistory.Push(newState);
-        CurrentGameState = newState;
-
-        // 手番の更新
-        IsWhiteToMove = !IsWhiteToMove;
     }
 
     // ルークまたはキングの移動によるキャスリングの更新のヘルパー関数
@@ -470,7 +447,15 @@ public static class Board
 
     // 駒を戻す
     public static void UnmakeMove(Move move, bool inSearch = false) 
-    {
+    {   
+        if (!inSearch)
+        {
+            if (MoveHistory.Count == 0) 
+                return;
+
+            move = MoveHistory.Peek();
+        }
+
         // 手番の更新
         IsWhiteToMove = !IsWhiteToMove;
 
@@ -611,32 +596,21 @@ public static class Board
                 break;
         }
 
-
-
-        if (!inSearch)
-        {
-            Status = GameStatus.InGame;
-
-            if (MoveHistory.Count >= 0) 
-            {   
-                // 候補手の更新
-                MoveGenerator.GenerateMoves();
-
-                // 選択情報の更新
-                TargetSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().TargetSquare : -1;
-                PreviousStartSquare = MoveHistory.Count > 0 ? MoveHistory.Peek().StartSquare : -1;
-                StartSquare = -1;
-
-                // 再描画
-                RenderBoardCallback.Invoke();
-                RenderPieceCallback.Invoke();
-            }
-        }
-
         // 履歴の更新
         MoveHistory.Pop();
         GameStateHistory.Pop();
         CurrentGameState = GameStateHistory.Peek();
+
+        if (!inSearch)
+        {
+            Status = GameStatus.InGame;
+ 
+            // 候補手の更新
+            MoveGenerator.GenerateMoves();
+
+            // 再描画
+            Rerender();
+        }
     }
 
 }

@@ -1,6 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
-
 public class PieceList
 {
     public int[] occupiedSquares;

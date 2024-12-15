@@ -54,7 +54,7 @@ public class UIManager : MonoBehaviour
     
     void Undo()
     {
-        Board.UnmakeMoveAndRenderPieces();
+        Board.UnmakeMove(Move.NullMove, inSearch: false);
     }
 
     void Export()

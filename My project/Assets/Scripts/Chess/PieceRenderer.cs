@@ -3,10 +3,10 @@ using System.Collections.Generic;
 
 public class PieceRenderer : MonoBehaviour
 {
-    public Sprite whitePawn, whiteKnight, whiteBishop, whiteRook, whiteQueen, whiteKing; // White pieces
-    public Sprite blackPawn, blackKnight, blackBishop, blackRook, blackQueen, blackKing; // Black pieces
+    public Sprite whitePawn, whiteKnight, whiteBishop, whiteRook, whiteQueen, whiteKing;
+    public Sprite blackPawn, blackKnight, blackBishop, blackRook, blackQueen, blackKing;
 
-    private List<GameObject> pieces = new List<GameObject>(); // List to manage pieces
+    private List<GameObject> pieces = new List<GameObject>();
 
 
     private GameObject selectedPiece = null;
@@ -27,10 +27,10 @@ public class PieceRenderer : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
-            Vector3 mouseWorldPos = Mouse.GetMouseWorldPosition();
-            Vector2 mousePosition2D = new Vector2(mouseWorldPos.x, mouseWorldPos.y);
+            Vector3 mousePos = Mouse.GetMousePosition();
+            Vector2 mousePos2D = new Vector2(mousePos.x, mousePos.y);
 
-            RaycastHit2D hit = Physics2D.Raycast(mousePosition2D, Vector2.zero);
+            RaycastHit2D hit = Physics2D.Raycast(mousePos2D, Vector2.zero);
             if (hit.collider != null)
             {
                 selectedPiece = hit.collider.gameObject;
@@ -38,15 +38,16 @@ public class PieceRenderer : MonoBehaviour
                 pieceSelected = true;
 
                 int square = Mouse.PositionToSquare(originalPosition);
-                Board.RenderBoard(Board.TargetSquare, Board.PreviousStartSquare, square);
+
+                Board.SelectedSquare = square;
+                Board.Rerender(onlyBoard: true);
             }
         }
-
         if (pieceSelected && Input.GetMouseButton(0))
         {
-            selectedPiece.transform.position = Mouse.GetMouseWorldPosition();
+            // ドラッグ中はマウスの位置にピースを描画
+            selectedPiece.transform.position = Mouse.GetMousePosition();
         }
-
         if (pieceSelected && Input.GetMouseButtonUp(0))
         {
             Vector3 targetPosition = Mouse.GetNearestSquarePosition(selectedPiece.transform.position, originalPosition.z);
@@ -58,38 +59,26 @@ public class PieceRenderer : MonoBehaviour
             if (move.IsNull)
             {
                 selectedPiece.transform.position = originalPosition;
-                if (pieceSelected)
-                {
-                    pieceSelected = false;
-                    Board.RenderBoard(Board.TargetSquare, Board.PreviousStartSquare, -1);
-                }
-                else
-                {
-                    pieceSelected = true;
-                }
+                Board.SelectedSquare = -1;
+                Board.Rerender(onlyBoard: true);
             }
             else
             {
-                pieceSelected = false;
-                Board.RenderBoard(targetSquare, Board.StartSquare, -1);
                 Board.MakeMove(move, inSearch: false);
-                SoundHelper.PlaySound(move.MoveFlag);
             }
 
+            pieceSelected = false;
             selectedPiece = null;
         }
     }
 
     void RenderPieces()
     {
-        if (pieces.Count != 0)
+        foreach (GameObject piece in pieces)
         {
-            foreach (GameObject piece in pieces)
-            {
-                Destroy(piece);
-            }
-            pieces.Clear();
+            Destroy(piece);
         }
+        pieces.Clear();
 
         for (int i = 0; i < Board.Square.Length; i++)
         {

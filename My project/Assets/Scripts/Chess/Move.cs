@@ -93,9 +93,6 @@ public class MoveGenerator {
     {
         moves = new List<Move> ();
         Opponent.ResolveOpponentAttack();
-        
-        // チェック状況の更新
-        Board.PlayerInCheck = Board.OpponentCheckingPiecesCount > 0;
 
         // ポーン
         for (int i = 0; i < Board.PieceLists[Piece.Pawn | Board.ColorToMove].Count; i++) 

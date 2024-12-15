@@ -4,11 +4,10 @@ using UnityEngine;
 public class Sound: MonoBehaviour 
 {
     private AudioSource audioSource;
-    public AudioClip invalidMoveSound, selfMoveSound, captureSound, castleSound, promoteSound, checkSound, checkmateSound;
+    public AudioClip selfMoveSound, captureSound, castleSound, promoteSound;
 
     void Start() 
     {
-        SoundHelper.InvalidMoveSoundCallback += PlayInvalidMoveSound;
         SoundHelper.SelfMoveSoundCallback += PlaySelfMoveSound;
         SoundHelper.CaptureSoundCallback += PlayCaptureSound;
         SoundHelper.CastleSoundCallback += PlayCastleSound;
@@ -19,16 +18,10 @@ public class Sound: MonoBehaviour
 
     void OnDestroy() 
     {
-        SoundHelper.InvalidMoveSoundCallback -= PlayInvalidMoveSound;
         SoundHelper.SelfMoveSoundCallback -= PlaySelfMoveSound;
         SoundHelper.CaptureSoundCallback -= PlayCaptureSound;
         SoundHelper.CastleSoundCallback -= PlayCastleSound;
         SoundHelper.PromoteSoundCallback -= PlayPromoteSound;
-    }
-
-    void PlayInvalidMoveSound() 
-    {
-        audioSource.PlayOneShot(invalidMoveSound);
     }
 
     void PlaySelfMoveSound() 
@@ -50,33 +43,15 @@ public class Sound: MonoBehaviour
     {
         audioSource.PlayOneShot(promoteSound);
     }
-
-    void PlayCheckSound() 
-    {
-        audioSource.PlayOneShot(checkSound);
-    }
-
-    void PlayCheckmateSound() 
-    {
-        audioSource.PlayOneShot(checkmateSound);
-    }
-
-
 }
 
 public static class SoundHelper
 {   
     // 音声コールバック変数
-    public static event Action InvalidMoveSoundCallback;
     public static event Action SelfMoveSoundCallback;
     public static event Action CaptureSoundCallback;
     public static event Action CastleSoundCallback;
     public static event Action PromoteSoundCallback;
-
-    private static void PlayInvalidMoveSound() 
-    {
-        InvalidMoveSoundCallback.Invoke();
-    }
 
     private static void PlaySelfMoveSound() 
     {
