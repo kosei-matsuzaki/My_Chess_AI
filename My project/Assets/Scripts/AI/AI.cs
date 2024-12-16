@@ -54,6 +54,7 @@ public static class AI
         yield return null;
 
         SearchCancelled = false;
+        TranspositionTable.UpdateGeneration();
 
         switch (selectedAI)
         {

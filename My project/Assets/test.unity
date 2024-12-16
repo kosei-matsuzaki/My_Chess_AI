@@ -252,8 +252,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useCustomFen: 0
-  customFen: 8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1
+  useCustomFen: 1
+  customFen: 6r1/7K/2k2r2/8/8/8/8/8 b - - 0 1
   gameMode: 1
   opponentAI: 2
   colorToPlayForHuman: 0

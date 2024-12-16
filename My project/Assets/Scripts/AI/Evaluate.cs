@@ -96,7 +96,8 @@ public static class Evaluation
 
     public const int Add = 1;
     public const int Delete = -1;
-    public const int negativeInfinity = int.MinValue;
+    public const int CheckmatedValue = int.MinValue + 1;
+    public const int CheckmateValueThreshold = -CheckmatedValue - 1;
 
     public static int EvaluateWithPosition() 
     {

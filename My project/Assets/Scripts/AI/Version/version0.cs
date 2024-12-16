@@ -19,9 +19,10 @@ public static class V0
 
         for (int depth = 1; depth < int.MaxValue; depth++) 
         {
-            Search(depth, 0, int.MinValue + 1, int.MaxValue);
+            int evaluation = Search(depth, 0, int.MinValue + 1, int.MaxValue);
             searchedDepth = depth;
-            if (AI.SearchCancelled) 
+
+            if (AI.SearchCancelled || evaluation >= Evaluation.CheckmateValueThreshold - depth)
                 break;
         }
 
@@ -45,7 +46,7 @@ public static class V0
         if (moves.Count == 0) 
         {
             if (Board.PlayerInCheck) 
-                return Evaluation.negativeInfinity + plyFromRoot; // 最短のチェックメイトを目指す
+                return Evaluation.CheckmatedValue + plyFromRoot; // 最短のチェックメイトを目指す
 
             else return 0;
         }
@@ -61,6 +62,9 @@ public static class V0
             if (AI.SearchCancelled) 
                 return 0;
 
+            if (evaluation >= beta) 
+                return beta;
+
             if (evaluation > alpha) 
             {
                 alpha = evaluation;
@@ -70,9 +74,6 @@ public static class V0
                     bestEvaluationThisIteration = evaluation;
                 }
             }
-
-            if (alpha >= beta) 
-                return beta;
         }
 
         return alpha;
