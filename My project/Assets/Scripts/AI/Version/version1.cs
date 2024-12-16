@@ -3,13 +3,13 @@ using System.Collections.Generic;
 
 public static class V1
 {   
-    private static int searchedDepth = 0;
-    private static int searchedPosition = 0;
-    private static int transpositionFound = 0;
-    private static int bestEvaluationThisIteration = 0;
+    private static int searchedDepth;
+    private static int searchedPosition;
+    private static int transpositionFound;
+    private static int bestEvaluationThisIteration;
     private static Move bestMoveThisIteration;
 
-    public static SearchInfo StartSearch()
+    public static AI.SearchInfo StartSearch()
     {   
         searchedDepth = 0;
         searchedPosition = 0;
@@ -21,16 +21,16 @@ public static class V1
         {
             Search(depth, 0, int.MinValue + 1, int.MaxValue);
             searchedDepth = depth;
-            if (AIExecutor.SearchCancelled) 
+            if (AI.SearchCancelled) 
                 break;
         }
 
-        return new SearchInfo(searchedDepth, searchedPosition, transpositionFound, bestEvaluationThisIteration, bestMoveThisIteration);
+        return new AI.SearchInfo(bestMoveThisIteration, searchedDepth, searchedPosition, transpositionFound, bestEvaluationThisIteration);
     }
 
     static int Search(int depth, int plyFromRoot, int alpha, int beta)
     {   
-        if (AIExecutor.SearchCancelled) 
+        if (AI.SearchCancelled) 
             return 0;
 
         searchedPosition ++;
@@ -77,7 +77,7 @@ public static class V1
             int evaluation = -Search(depth - 1, plyFromRoot + 1, -beta, -alpha);
             Board.UnmakeMove(moves[i], inSearch: true);
 
-            if (AIExecutor.SearchCancelled) 
+            if (AI.SearchCancelled) 
                 return 0;
 
             if (evaluation > alpha) 

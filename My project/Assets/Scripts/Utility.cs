@@ -4,7 +4,7 @@ using System;
 
 public static class Utility 
 {
-    public static readonly Dictionary<char, int> PieceTypeFromSymbol = new Dictionary<char, int> () 
+    public static readonly Dictionary<char, int> SymbolToPieceType = new Dictionary<char, int> () 
     {
         ['k'] = Piece.King, 
         ['p'] = Piece.Pawn, 
@@ -14,7 +14,7 @@ public static class Utility
         ['q'] = Piece.Queen
     };
 
-    public static readonly Dictionary<int, char> SymbolFromPieceType = new Dictionary<int, char>
+    public static readonly Dictionary<int, char> PieceTypeToSymbol = new Dictionary<int, char>
     {
         [Piece.King] = 'k',
         [Piece.Pawn] = 'p',
@@ -24,64 +24,42 @@ public static class Utility
         [Piece.Queen] = 'q'
     };
 
-    public static readonly Dictionary<char, int> FileFromSymbol = new Dictionary<char, int> () 
+    public static readonly Dictionary<char, int> SymbolToFile = new Dictionary<char, int> () 
     {
         ['a'] = 0, ['b'] = 1, ['c'] = 2,
         ['d'] = 3, ['e'] = 4, ['f'] = 5, ['g'] = 6, ['h'] = 7
     };
 
-    public static readonly Dictionary<int, char> SymbolFromFile = new Dictionary<int, char> () 
+    public static readonly Dictionary<int, char> FileToSymbol = new Dictionary<int, char> () 
     {
         [0] = 'a', [1] = 'b', [2] = 'c',
         [3] = 'd', [4] = 'e', [5] = 'f', [6] = 'g', [7] = 'h'
     };
 
     // マスの文字列(ex: c8)からマスのインデックスを取得
-    public static int FromStringToSquareIndex(string square) 
+    public static int StringToIndex(string squareString) 
     {
-        int file = 0, rank = 0;
-        foreach (char symbol in square) 
-        {
-            if (char.IsDigit(symbol)) 
-            {
-                rank = (int) char.GetNumericValue(symbol) - 1;
-            } else 
-            {
-                file = FileFromSymbol[char.ToLower(symbol)];
-            }
-        }
+        int file = SymbolToFile[char.ToLower(squareString[0])];
+        int rank = (int) char.GetNumericValue(squareString[1]) - 1;
+
         return rank * 8 + file;
     }
 
     // インデックスからマスの文字列(ex: c8)を取得
-    public static string FromSquareIndexToString(int square, int promotionPiece) 
+    public static string IndexToString(int square, int promotionPieceType) 
     {
-        char fileSymbol = SymbolFromFile[BoardHelper.File(square)];
+        string fileSymbol = FileToSymbol[BoardHelper.File(square)].ToString();
         string rankSymbol = (BoardHelper.Rank(square) + 1).ToString();
-        string promotionSymbol = "";
-        if (Piece.IsType(promotionPiece, Piece.Queen)) 
-        {
-            promotionSymbol = "q";
-        } 
-        else if (Piece.IsType(promotionPiece, Piece.Rook)) 
-        {
-            promotionSymbol = "r";
-        } 
-        else if (Piece.IsType(promotionPiece, Piece.Knight)) 
-        {
-            promotionSymbol = "n";
-        } 
-        else if (Piece.IsType(promotionPiece, Piece.Bishop)) 
-        {
-            promotionSymbol = "b";
-        }
+        string promotionSymbol = promotionPieceType == Piece.None ? "" : PieceTypeToSymbol[promotionPieceType].ToString();
+
         return fileSymbol + rankSymbol + promotionSymbol;
     }
 
-    public static string FromMoveToString(Move move) 
+    public static string MoveToString(Move move) 
     {
-        string startSquare = FromSquareIndexToString(move.StartSquare, Piece.None);
-        string endSquare = FromSquareIndexToString(move.TargetSquare, move.PromotionPieceType);
+        string startSquare = IndexToString(move.StartSquare, Piece.None);
+        string endSquare = IndexToString(move.TargetSquare, move.PromotionPieceType);
+        
         return startSquare + endSquare;
     }
 }
@@ -90,39 +68,40 @@ public static class FenUtility
 {
     public struct PostitionInfo 
     {
-        public readonly int[] Squares;
-        public readonly bool WhiteToMove;
-        public readonly int EnPassantTargetSquare;
-        public readonly bool WhiteQueenSideCastleRight;
-        public readonly bool WhiteKingSideCastleRight;
-    
-        public readonly bool BlackQueenSideCastleRight;
-        public readonly bool BlackKingSideCastleRight;    
+        public readonly int[] squares;
+        public readonly bool isWhiteToMove;
+        public readonly int enPassantSquare;
 
-        public PostitionInfo(int[] squares, bool whiteToMove, int enPassantTargetSquare, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) 
+        public readonly bool whiteKingsideCastlingRight;
+        public readonly bool whiteQueensideCastlingRight;
+        public readonly bool blackKingsideCastlingRight;
+        public readonly bool blackQueensideCastlingRight;
+    
+
+        public PostitionInfo(int[] squares, bool isWhiteToMove, int enPassantSquare, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) 
         {
-            Squares = squares;
-            WhiteToMove = whiteToMove;
-            EnPassantTargetSquare = enPassantTargetSquare;
-            WhiteKingSideCastleRight = whiteKing;
-            WhiteQueenSideCastleRight = whiteQueen;
-            BlackKingSideCastleRight = blackKing;
-            BlackQueenSideCastleRight = blackQueen;
+            this.squares = squares;
+            this.isWhiteToMove = isWhiteToMove;
+            this.enPassantSquare = enPassantSquare;
+            whiteKingsideCastlingRight = whiteKing;
+            whiteQueensideCastlingRight = whiteQueen;
+            blackKingsideCastlingRight = blackKing;
+            blackQueensideCastlingRight = blackQueen;
         }
     }
 
-    public static PostitionInfo PostionFromFen(string fen) 
+    public static PostitionInfo FenToPosition(string fen) 
     {
         int[] squares = new int[64];
 
-        bool whiteToMove;
+        bool isWhiteToMove;
 
         bool whiteKing = false;
         bool whiteQueen = false;
         bool blackKing = false;
         bool blackQueen = false;
 
-        int enPassantTargetSquare;
+        int enPassantSquare;
         
         // 盤面
         string fenBoard = fen.Split(' ')[0];
@@ -143,7 +122,7 @@ public static class FenUtility
                 else 
                 {
                     int pieceColor = char.IsUpper(symbol) ? Piece.White : Piece.Black;
-                    int pieceType = Utility.PieceTypeFromSymbol[char.ToLower(symbol)];
+                    int pieceType = Utility.SymbolToPieceType[char.ToLower(symbol)];
                     int piece = pieceType | pieceColor;
                     int square = BoardHelper.SquareIndex(rank, file);
                     squares[square] = piece;
@@ -154,7 +133,7 @@ public static class FenUtility
 
         // 手番
         string colorToMove = fen.Split(' ')[1];
-        whiteToMove = colorToMove == "w";
+        isWhiteToMove = colorToMove == "w";
 
         // キャスリング状況
         string castling = fen.Split(' ')[2];
@@ -183,28 +162,28 @@ public static class FenUtility
         string enPassant = fen.Split(' ')[3];
         if (enPassant == "-") 
         {
-            enPassantTargetSquare = 0;
+            enPassantSquare = 0;
         } 
         else 
         {
-            enPassantTargetSquare = Utility.FromStringToSquareIndex(enPassant);
+            enPassantSquare = Utility.StringToIndex(enPassant);
         }
 
-        return new PostitionInfo(squares, whiteToMove, enPassantTargetSquare, whiteKing, whiteQueen, blackKing, blackQueen);
+        return new PostitionInfo(squares, isWhiteToMove, enPassantSquare, whiteKing, whiteQueen, blackKing, blackQueen);
     }
 
     public static string PositionToFen(PostitionInfo position) 
     {
         StringBuilder fen = new StringBuilder();
 
-        // Board position
+        // 盤面
         for (int rank = 7; rank >= 0; rank--) 
         {
             int emptyCount = 0;
             for (int file = 0; file < 8; file++) 
             {
                 int square = BoardHelper.SquareIndex(rank, file);
-                int piece = position.Squares[square];
+                int piece = position.squares[square];
 
                 if (piece == 0) 
                 {
@@ -217,8 +196,7 @@ public static class FenUtility
                         fen.Append(emptyCount);
                         emptyCount = 0;
                     }
-
-                    char pieceSymbol = Utility.SymbolFromPieceType[piece & Piece.TypeMask];
+                    char pieceSymbol = Utility.PieceTypeToSymbol[piece & Piece.TypeMask];
                     fen.Append((piece & Piece.ColorMask) == Piece.White ? char.ToUpper(pieceSymbol) : pieceSymbol);
                 }
             }
@@ -234,32 +212,32 @@ public static class FenUtility
             }
         }
 
-        // Side to move
+        // 手番
         fen.Append(' ');
-        fen.Append(position.WhiteToMove ? 'w' : 'b');
+        fen.Append(position.isWhiteToMove ? 'w' : 'b');
 
-        // Castling availability
+        // キャスリング状況
         fen.Append(' ');
-        if (!position.WhiteKingSideCastleRight && !position.WhiteQueenSideCastleRight && !position.BlackKingSideCastleRight && !position.BlackQueenSideCastleRight) 
+        if (!position.whiteKingsideCastlingRight && !position.whiteQueensideCastlingRight && !position.blackKingsideCastlingRight && !position.blackQueensideCastlingRight) 
         {
             fen.Append('-');
         } 
         else 
         {
-            if (position.WhiteKingSideCastleRight) fen.Append('K');
-            if (position.WhiteQueenSideCastleRight) fen.Append('Q');
-            if (position.BlackKingSideCastleRight) fen.Append('k');
-            if (position.BlackQueenSideCastleRight) fen.Append('q');
+            if (position.whiteKingsideCastlingRight) fen.Append('K');
+            if (position.whiteQueensideCastlingRight) fen.Append('Q');
+            if (position.blackKingsideCastlingRight) fen.Append('k');
+            if (position.blackQueensideCastlingRight) fen.Append('q');
         }
 
-        // En passant target square
+        // アンパサン
         fen.Append(' ');
-        fen.Append(position.EnPassantTargetSquare == 0
+        fen.Append(position.enPassantSquare == 0
             ? "-" 
-            : Utility.FromSquareIndexToString(position.EnPassantTargetSquare, Piece.None));
+            : Utility.IndexToString(position.enPassantSquare, Piece.None));
 
-        // Halfmove clock and fullmove number
-        fen.Append(" 0 1"); // These fields are placeholders; you can modify them as needed.
+        // 
+        fen.Append(" 0 1");
 
         return fen.ToString();
     }

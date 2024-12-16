@@ -6,16 +6,20 @@ public class PieceRenderer : MonoBehaviour
     public Sprite whitePawn, whiteKnight, whiteBishop, whiteRook, whiteQueen, whiteKing;
     public Sprite blackPawn, blackKnight, blackBishop, blackRook, blackQueen, blackKing;
 
-    private List<GameObject> pieces = new List<GameObject>();
+    private List<GameObject> pieces;
 
 
-    private GameObject selectedPiece = null;
+    private GameObject selectedPiece;
     private Vector3 originalPosition;
-    private bool pieceSelected = false;
+    private bool isPieceSelected;
 
     void Start()
     {
         Board.RenderPieceCallback += RenderPieces;
+        
+        pieces = new List<GameObject>();
+        selectedPiece = null;
+        isPieceSelected = false;
     }
 
     private void OnDestroy()
@@ -25,9 +29,10 @@ public class PieceRenderer : MonoBehaviour
 
     void Update()
     {
+        // 左クリック時にマウスに最も近いピースをホールドする
         if (Input.GetMouseButtonDown(0))
         {
-            Vector3 mousePos = Mouse.GetMousePosition();
+            Vector3 mousePos = UIHelper.GetMousePosition();
             Vector2 mousePos2D = new Vector2(mousePos.x, mousePos.y);
 
             RaycastHit2D hit = Physics2D.Raycast(mousePos2D, Vector2.zero);
@@ -35,24 +40,25 @@ public class PieceRenderer : MonoBehaviour
             {
                 selectedPiece = hit.collider.gameObject;
                 originalPosition = selectedPiece.transform.position;
-                pieceSelected = true;
+                isPieceSelected = true;
 
-                int square = Mouse.PositionToSquare(originalPosition);
+                int square = UIHelper.PositionToSquare(originalPosition);
 
                 Board.SelectedSquare = square;
                 Board.Rerender(onlyBoard: true);
             }
         }
-        if (pieceSelected && Input.GetMouseButton(0))
+        // ドラッグ中はマウスの位置にピースを描画
+        if (isPieceSelected && Input.GetMouseButton(0))
         {
-            // ドラッグ中はマウスの位置にピースを描画
-            selectedPiece.transform.position = Mouse.GetMousePosition();
+            selectedPiece.transform.position = UIHelper.GetMousePosition();
         }
-        if (pieceSelected && Input.GetMouseButtonUp(0))
+        // 有効な手なら実行
+        if (isPieceSelected && Input.GetMouseButtonUp(0))
         {
-            Vector3 targetPosition = Mouse.GetNearestSquarePosition(selectedPiece.transform.position, originalPosition.z);
-            int startSquare = Mouse.PositionToSquare(originalPosition);
-            int targetSquare = Mouse.PositionToSquare(targetPosition);
+            Vector3 targetPosition = UIHelper.GetNearestSquarePosition(selectedPiece.transform.position);
+            int startSquare = UIHelper.PositionToSquare(originalPosition);
+            int targetSquare = UIHelper.PositionToSquare(targetPosition);
 
             Move move = MoveGenerator.FindMove(startSquare, targetSquare);
 
@@ -67,7 +73,7 @@ public class PieceRenderer : MonoBehaviour
                 Board.MakeMove(move, inSearch: false);
             }
 
-            pieceSelected = false;
+            isPieceSelected = false;
             selectedPiece = null;
         }
     }
@@ -85,10 +91,10 @@ public class PieceRenderer : MonoBehaviour
             int piece = Board.Square[i];
             if (piece == Piece.None) continue;
 
-            int file = i % 8;
-            int rank = i / 8;
+            int file = BoardHelper.File(i);
+            int rank = BoardHelper.Rank(i);
 
-            var position = new Vector2(-3.5f + file + UIManager.squareTransform, -3.5f + rank);
+            var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransform, -UIHelper.BoardSize + rank);
             DrawPiece(piece, position);
         }
     }
@@ -96,11 +102,11 @@ public class PieceRenderer : MonoBehaviour
     void DrawPiece(int piece, Vector2 position)
     {
         GameObject pieceObject = new GameObject("Piece:" + piece);
-        pieceObject.transform.position = new Vector3(position.x, position.y, -1f);
-        pieceObject.transform.parent = transform;
         pieceObject.layer = LayerMask.NameToLayer("Piece");
-        float scaleFactor = 0.24f;
-        pieceObject.transform.localScale = new Vector3(scaleFactor, scaleFactor, scaleFactor);
+
+        pieceObject.transform.position = new Vector3(position.x, position.y, UIHelper.PieceZLayer);
+        pieceObject.transform.parent = transform;
+        pieceObject.transform.localScale = UIHelper.PieceScalingSize;
 
         SpriteRenderer spriteRenderer = pieceObject.AddComponent<SpriteRenderer>();
         spriteRenderer.sprite = GetPieceSprite(piece);

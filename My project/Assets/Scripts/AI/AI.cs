@@ -9,37 +9,38 @@ public enum AIType
     V2,
 }
 
-public struct SearchInfo 
-{
-    public readonly int SearchedDepth;
-    public readonly int PositionSearched;
-    public readonly int TranspositionFound;
-    public readonly int Evaluation;
-    public readonly Move BestMove;
-
-    public SearchInfo(int searchedDepth, int positionSearched, int transpositionFound, int evaluation, Move bestMove) 
-    {
-        SearchedDepth = searchedDepth;
-        PositionSearched = positionSearched;
-        TranspositionFound = transpositionFound;
-        Evaluation = evaluation;
-        BestMove = bestMove;
-    }
-}
-
-
-public static class AIExecutor
+public static class AI
 {   
     public const int MaxSearchTime = 3000;
-    public static bool SearchCancelled = false;
-    private static SearchInfo searchInfo;
+    public static bool SearchCancelled;
+    private static bool isExecutingMove;
 
-    private static bool isExecutingMove = false;
+    public struct SearchInfo 
+    {   
+        public readonly Move bestMove;
+        public readonly int searchedDepth;
+        public readonly int positionSearched;
+        public readonly int transpositionFound;
+        public readonly int evaluation;
+
+        public SearchInfo(Move bestMove, int searchedDepth, int positionSearched, int transpositionFound, int evaluation) 
+        {
+            this.bestMove = bestMove;
+            this.searchedDepth = searchedDepth;
+            this.positionSearched = positionSearched;
+            this.transpositionFound = transpositionFound;
+            this.evaluation = evaluation;
+        }
+    }
+    private static SearchInfo searchInfo;
 
 
     public static void Initialize() 
     {
-        TranspositionTable.Init();
+        TranspositionTable.Initialize();
+
+        SearchCancelled = false;
+        isExecutingMove = false;
     }
 
     public static IEnumerator FindMove(AIType selectedAI)
@@ -78,11 +79,14 @@ public static class AIExecutor
 
         Thread.Sleep(MaxSearchTime);
         SearchCancelled = true;
-        Logger.Log($"Move: {Utility.FromMoveToString(searchInfo.BestMove)}, Searched depth: {searchInfo.SearchedDepth}, Searched position: {searchInfo.PositionSearched}, Transposition found: {searchInfo.TranspositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.Evaluation}");
 
         yield return null;
 
-        Board.MakeMove(searchInfo.BestMove, inSearch: false);
+        Logger.Log($"Move: {Utility.MoveToString(searchInfo.bestMove)}, Searched depth: {searchInfo.searchedDepth}, Searched position: {searchInfo.positionSearched}, Transposition found: {searchInfo.transpositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.evaluation}");
+
+        yield return null;
+
+        Board.MakeMove(searchInfo.bestMove, inSearch: false);
         isExecutingMove = false;
     }
 }

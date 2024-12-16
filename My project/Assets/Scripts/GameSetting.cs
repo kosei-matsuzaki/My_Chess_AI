@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public static class GameStatus 
@@ -7,19 +5,6 @@ public static class GameStatus
     public const int BeforeGame = 0;
     public const int InGame = 1;
     public const int AfterGame = 2;
-}
-
-public enum PlayColor 
-{
-    White,
-    Black
-}
-
-public enum GameMode 
-{
-    Human_vs_Human,
-    Human_vs_AI,
-    AI_vs_AI,
 }
 
 public static class GameResult 
@@ -49,11 +34,22 @@ public static class GameResult
 
 public class GameSetting : MonoBehaviour
 {   
-    public bool runTest = false;
-    
     public const string defaultFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     public bool useCustomFen = false;
     public string customFen = "";
+
+    public enum PlayColor 
+    {
+        White,
+        Black
+    }
+
+    public enum GameMode 
+    {
+        Human_vs_Human,
+        Human_vs_AI,
+        AI_vs_AI,
+    }
 
     public GameMode gameMode = GameMode.Human_vs_Human;
     public AIType opponentAI = AIType.V1;
@@ -65,43 +61,49 @@ public class GameSetting : MonoBehaviour
 
     void Start()
     {   
-        Board.InitCallback += Init;
+        Board.InitCallback += Initialize;
         Board.ResultCallback += Result;
 
-        if (runTest) 
-        {
-            StartCoroutine(RunTest());
-        } else 
-        {
-            Init();
-        }
+        Initialize();
     }
 
     void OnDestroy() 
     {
-        Board.InitCallback -= Init;
+        Board.InitCallback -= Initialize;
         Board.ResultCallback -= Result;
     }
 
-    IEnumerator RunTest() 
+    void Update() 
     {
-        List<KeyValuePair<string, int>> testcases = Test.TestCaseReader();
-        if (testcases != null) 
+        // ゲーム外・AI未使用時は実行しない
+        if (Board.Status != GameStatus.InGame || gameMode == GameMode.Human_vs_Human) 
         {
-            foreach(KeyValuePair<string, int> testcase in testcases) 
+            return;
+        }
+        // 人対AIの場合
+        if (gameMode == GameMode.Human_vs_AI && Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove)) 
+        {
+            StartCoroutine(AI.FindMove(opponentAI));
+        }
+
+        // AI対AIの場合
+        if (gameMode == GameMode.AI_vs_AI) 
+        {
+            if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) 
             {
-                Test.MoveCountTest(testcase.Key, testcase.Value);
-                yield return null;
+                StartCoroutine(AI.FindMove(AI_1));
+            } else {
+                StartCoroutine(AI.FindMove(AI_2));
             }
-            Logger.Log("Test finished");
         }
     }
 
-    public void Init() 
+    public void Initialize() 
     {
         string fen = useCustomFen ? customFen : defaultFen;
         Board.LoadPosition(fen);
-        AIExecutor.Initialize();
+        
+        AI.Initialize();
     }
 
     public void Result() 
@@ -119,31 +121,6 @@ public class GameSetting : MonoBehaviour
             return Piece.White;
         } else {
             return Piece.Black;
-        }
-    }
-
-    void Update() 
-    {
-        // テスト時・ゲーム外・AI未使用時は実行しない
-        if (runTest || Board.Status != GameStatus.InGame || gameMode == GameMode.Human_vs_Human) 
-        {
-            return;
-        }
-        // 人対AIの場合
-        if (gameMode == GameMode.Human_vs_AI && Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove)) 
-        {
-            StartCoroutine(AIExecutor.FindMove(opponentAI));
-        }
-
-        // AI対AIの場合
-        if (gameMode == GameMode.AI_vs_AI) 
-        {
-            if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) 
-            {
-                StartCoroutine(AIExecutor.FindMove(AI_1));
-            } else {
-                StartCoroutine(AIExecutor.FindMove(AI_2));
-            }
         }
     }
 }

@@ -252,8 +252,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  runTest: 0
-  useCustomFen: 1
+  useCustomFen: 0
   customFen: 8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1
   gameMode: 1
   opponentAI: 2
@@ -288,13 +287,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68b606343446e134592ebe3f7ea36b6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  invalidMoveSound: {fileID: 0}
   selfMoveSound: {fileID: 8300000, guid: 4192c20e364c87e4896a63770fa2b21a, type: 3}
   captureSound: {fileID: 8300000, guid: 6bef753a0fc736148bedc63e3f181d3e, type: 3}
   castleSound: {fileID: 8300000, guid: 05e3c09496bd0d549b2e4ea20feef5f5, type: 3}
   promoteSound: {fileID: 8300000, guid: c9314707e9b3fd249a970135b705ae0b, type: 3}
-  checkSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
-  checkmateSound: {fileID: 8300000, guid: 903a155d5cfd1804d8a6c23bb70d093d, type: 3}
 --- !u!114 &510211793
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -359,6 +355,7 @@ MonoBehaviour:
   undoButtonColor: {r: 0.43137255, g: 0.5403731, b: 0.6901961, a: 1}
   exportFENButtonColor: {r: 0.2239231, g: 0.6415094, b: 0.42567834, a: 1}
   resetButtonColor: {r: 0.8066038, g: 0.55654746, b: 0.33101195, a: 1}
+  testButtonColor: {r: 0.8490566, g: 0.4004984, b: 0.440473, a: 1}
 --- !u!1 &822811473
 GameObject:
   m_ObjectHideFlags: 0

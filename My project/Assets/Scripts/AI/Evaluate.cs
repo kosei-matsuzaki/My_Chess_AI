@@ -108,7 +108,7 @@ public static class Evaluation
 
     public static void UpdateEvaluationValue(int square, int pieceType, int color, int changeType) 
     {
-        int colorIndex = BoardHelper.ColorIndexFromColor(color);
+        int colorIndex = Piece.IsColor(color, Piece.White) ? Board.WhiteIndex : Board.BlackIndex;
         int file = BoardHelper.File(square);
         int rank = BoardHelper.Rank(square);
         int tableRank = Piece.IsColor(color, Piece.White) ? 7 - rank : rank;

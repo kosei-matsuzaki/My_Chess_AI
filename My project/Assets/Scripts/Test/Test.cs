@@ -1,4 +1,3 @@
-using UnityEngine;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
@@ -13,25 +12,39 @@ public static class TestStatus
     public const int EndOfDepth = 2;
 }
 
-public struct TestInfo 
-{
-    public int Status;
-    public string LastMove;
-    public KeyValuePair<int, int> CountForLog;
-    public int TotalCount;
-    public TestInfo(int status, int totalCount, KeyValuePair<int, int> countForLog, string lastMove) 
-    {
-        Status = status;
-        TotalCount = totalCount;
-        CountForLog = countForLog;
-        LastMove = lastMove;
-    }
-}
-
 public class Test
 {   
     // タイムアウトミリ時間
-    private static int timeoutMilliseconds = 60000; // 1min
+    private const int timeoutMilliseconds = 30000;
+
+    public struct TestInfo 
+    {
+        public int status;
+        public int totalCount;
+        public string testFailedMove;
+        public KeyValuePair<int, int> testFailedCount;
+        public TestInfo(int status, int totalCount) 
+        {
+            this.status = status;
+            this.totalCount = totalCount;
+            testFailedMove = "";
+            testFailedCount = new KeyValuePair<int, int>(0, 0);
+        }
+        public TestInfo(int status, int totalCount, string testFailedMove) 
+        {
+            this.status = status;
+            this.totalCount = totalCount;
+            this.testFailedMove = testFailedMove;
+            testFailedCount = new KeyValuePair<int, int>(0, 0);
+        }
+        public TestInfo(int status, int totalCount, string testFailedMove, KeyValuePair<int, int> testFailedCount) 
+        {
+            this.status = status;
+            this.totalCount = totalCount;
+            this.testFailedMove = testFailedMove;
+            this.testFailedCount = testFailedCount;
+        }
+    }
 
     public static List<KeyValuePair<string, int>> TestCaseReader() 
     {
@@ -40,7 +53,6 @@ public class Test
         string filePath = @"Assets\Scripts\Test\testcase.txt";
         if (!File.Exists(filePath)) 
         {
-            Logger.Log("Testcase file not found");
             return null;
         }
 
@@ -69,18 +81,18 @@ public class Test
         stopwatch.Stop();
 
         // ログ出力
-        switch (info.Status) 
+        switch (info.status) 
         {
             case TestStatus.Failed:
                 Logger.Log($"Test position: {fen}");
-                Logger.Warn($"Test Failed | depth: {depth} | move: {info.LastMove} | expected: {info.CountForLog.Key} | got: {info.CountForLog.Value}");
+                Logger.Warn($"Test Failed | depth: {depth} | move: {info.testFailedMove} | expected: {info.testFailedCount.Key} | got: {info.testFailedCount.Value}");
                 break;
             case TestStatus.Timeout:
                 Logger.Log($"Test position: {fen}");
-                Logger.Warn($"Test Timeout | depth: {depth} | move: {info.LastMove}");
+                Logger.Warn($"Test Timeout | depth: {depth} | move: {info.testFailedMove}");
                 break;
             case TestStatus.Succeeded:
-                Logger.Log($"Test Succeeded | depth: {depth} | totalCount: {info.TotalCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
+                Logger.Log($"Test Succeeded | depth: {depth} | totalCount: {info.totalCount} | time: {stopwatch.ElapsedMilliseconds} [ms]");
                 break;
         }
     }
@@ -90,11 +102,11 @@ public class Test
     {
         if (depth == 0) 
         {
-            return new TestInfo(TestStatus.EndOfDepth, 1, new KeyValuePair<int, int>(0, 0), "");
+            return new TestInfo(TestStatus.EndOfDepth, 1);
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
-        int numPositions = 0;
+        int totalCountInCurrentSearch = 0;
 
         foreach (Move move in moves) 
         {
@@ -104,24 +116,24 @@ public class Test
 
             if (depth == testingDepth) 
             {
-                string moveString = Utility.FromMoveToString(move);
+                string moveString = Utility.MoveToString(move);
                 
                 // 間違っていた場合は強制終了
-                if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.TotalCount) 
+                if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.totalCount) 
                 {
-                    return new TestInfo(TestStatus.Failed, numPositions, new KeyValuePair<int, int>(expectedCount, i.TotalCount), moveString);
+                    return new TestInfo(TestStatus.Failed, totalCountInCurrentSearch, moveString, new KeyValuePair<int, int>(expectedCount, i.totalCount));
                 }
 
                 // タイムアウトチェック
                 if (stopwatch.ElapsedMilliseconds > timeoutMilliseconds)
                 {
-                    return new TestInfo(TestStatus.Timeout, numPositions, new KeyValuePair<int, int>(0, 0), moveString); // タイムアウト時にエラーを示す値を返す
+                    return new TestInfo(TestStatus.Timeout, totalCountInCurrentSearch, moveString);
                 }
             }
 
-            numPositions += i.TotalCount;
+            totalCountInCurrentSearch += i.totalCount;
         }
-        return new TestInfo(TestStatus.Succeeded, numPositions, new KeyValuePair<int, int>(0, 0), "");
+        return new TestInfo(TestStatus.Succeeded, totalCountInCurrentSearch);
     }
 
     // Stockfishを実行し、手数データを取得する
@@ -131,8 +143,8 @@ public class Test
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
-                //FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                //FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
+                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,

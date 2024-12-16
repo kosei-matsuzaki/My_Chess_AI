@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System;
+using UnityEngine;
 public static class Board
 {    
     public const int WhiteIndex = 0;
@@ -31,7 +32,7 @@ public static class Board
 
     public static GameState CurrentGameState;
     public static ulong ZobristKey => CurrentGameState.zobristKey;
-    public static Stack<GameState> GameStateHistory = new Stack<GameState> ();
+    public static Stack<GameState> GameStateHistory;
 
 
     // 手番
@@ -99,13 +100,13 @@ public static class Board
     public static void LoadPosition (string fen) 
     {
         // FENの読み込み
-        FenUtility.PostitionInfo posInfo = FenUtility.PostionFromFen(fen);
+        FenUtility.PostitionInfo posInfo = FenUtility.FenToPosition(fen);
         Initialize();
 
         // 変数設定
         for (int squareIndex = 0; squareIndex < 64; squareIndex++) 
         {
-            int piece = posInfo.Squares[squareIndex];
+            int piece = posInfo.squares[squareIndex];
 
             if (piece != Piece.None) 
             {
@@ -125,16 +126,16 @@ public static class Board
             }
         }
 
-        IsWhiteToMove = posInfo.WhiteToMove;
+        IsWhiteToMove = posInfo.isWhiteToMove;
 
-        int whiteCastle = (posInfo.WhiteKingSideCastleRight ? 1 << 0 : 0) | (posInfo.WhiteQueenSideCastleRight ? 1 << 1 : 0);
-        int blackCastle = (posInfo.BlackKingSideCastleRight ? 1 << 2 : 0) | (posInfo.BlackQueenSideCastleRight ? 1 << 3 : 0);
+        int whiteCastle = (posInfo.whiteKingsideCastlingRight ? 1 << 0 : 0) | (posInfo.whiteQueensideCastlingRight ? 1 << 1 : 0);
+        int blackCastle = (posInfo.blackKingsideCastlingRight ? 1 << 2 : 0) | (posInfo.blackQueensideCastlingRight ? 1 << 3 : 0);
         int castlingRights = whiteCastle | blackCastle;
 
         // ハッシュ値
-        CurrentGameState = new GameState(Piece.None, posInfo.EnPassantTargetSquare, castlingRights, 0);
+        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, 0);
         ulong zobristKey = Zobrist.ComputeHash();
-        CurrentGameState = new GameState(Piece.None, posInfo.EnPassantTargetSquare, castlingRights, zobristKey);
+        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, zobristKey);
 
         GameStateHistory.Push(CurrentGameState);
 
@@ -388,10 +389,10 @@ public static class Board
             Status = GameStatus.InGame;
 
             // 候補手の更新
-            MoveGenerator.GenerateMoves();
+            List<Move> moves = MoveGenerator.GenerateMoves();
 
             // ゲームの終了
-            if (MoveGenerator.moves.Count == 0) 
+            if (moves.Count == 0) 
             {
                 Status = GameStatus.AfterGame;
                 if (PlayerInCheck) 
@@ -635,18 +636,6 @@ public static class BoardHelper {
     public const int g8 = 62;
     public const int h8 = 63;
 
-    public static int ColorIndexFromColor(int color) 
-    {
-        if (Piece.IsColor(color, Piece.White)) 
-        {
-            return Board.WhiteIndex;
-        } else if (Piece.IsColor(color, Piece.Black)) 
-        {
-            return Board.BlackIndex;
-        }
-        return -1;
-    }
-
     public static int OppositeColor(int color) 
     {
         return color == Piece.White ? Piece.Black : Piece.White;
@@ -667,9 +656,9 @@ public static class BoardHelper {
         return index % 8;
     }
 
-    public static int SquareIndex(int rank, int file) 
+    public static int SquareIndex(float rank, float file) 
     {
-        return rank * 8 + file;
+        return Mathf.RoundToInt(rank * 8 + file);
     }
     
     public static bool IllegalSquare(int square) 

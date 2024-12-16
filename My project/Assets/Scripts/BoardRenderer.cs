@@ -16,17 +16,85 @@ public class BoardRenderer: MonoBehaviour {
     public Color arrowCol;
     public GameObject squarePrefab; // マスの画像
 
-    private List<GameObject> board = new List<GameObject>(); // マスの管理配列
-    private List<GameObject> labels = new List<GameObject>();
+    private List<GameObject> board; // マスの管理配列
+    private List<GameObject> labels;
+
+    private Vector3 startMousePosition;
+
+
+    struct ArrowObject
+    {
+        public GameObject lineObject;
+        public GameObject headObject;
+
+        public ArrowObject(GameObject lineObject, GameObject headObject)
+        {
+            this.lineObject = lineObject;
+            this.headObject = headObject;
+        }
+    }
+
+    private List<ArrowObject> arrows;
+    private HashSet<int> highlightSquares;
     
     void Start() 
     {
         Board.RenderBoardCallback += RenderBoard;
+
+        board = new List<GameObject>();
+        labels = new List<GameObject>();
+
+        arrows = new List<ArrowObject>();
+        highlightSquares = new HashSet<int> ();
     }
 
     void OnDestroy() 
     {
         Board.RenderBoardCallback -= RenderBoard;
+    }
+
+    // 右クリックによる矢印・ハイライトの描画
+    private void Update() 
+    {
+        // 左クリックしたら描画削除
+        if (Input.GetMouseButtonDown(0)) 
+        {
+            foreach (ArrowObject arrow in arrows)
+            {
+                Destroy(arrow.lineObject);
+                Destroy(arrow.headObject);
+            }
+            arrows.Clear();
+            highlightSquares.Clear();
+
+            RenderBoard();
+        }
+        // 右クリックで描画開始位置の取得
+        if (Input.GetMouseButtonDown(1))
+        {
+            startMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition());
+        }
+        // 右クリック解除で描画終了位置の取得
+        if (Input.GetMouseButtonUp(1))
+        {   
+            Vector3 endMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition());
+            int startSquare = UIHelper.PositionToSquare(startMousePosition);
+            int endSquare = UIHelper.PositionToSquare(endMousePosition);
+
+            // 盤面外の場合は矢印を作らない
+            if (BoardHelper.IllegalSquare(startSquare)||BoardHelper.IllegalSquare(endSquare)) 
+                return;
+            // マスのクリックの場合はマスの色の変更
+            else if (startSquare == endSquare) 
+            {
+                highlightSquares.Add(startSquare);
+                RenderBoard();
+            } 
+            // 矢印の生成
+            else {
+                DrawArrow(startMousePosition, endMousePosition);
+            }
+        }
     }
     
     // ボードの描画関数
@@ -52,18 +120,19 @@ public class BoardRenderer: MonoBehaviour {
             {   
                 int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
-                var position = new Vector2(-3.5f + file + UIManager.squareTransform, -3.5f + rank);
+                var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransform, -UIHelper.BoardSize + rank);
 
                 DrawSquare(squareColor, position);
 
                 if (file == 0)
-                {
-                    CreateLabel((rank + 1).ToString(), LabelColor(square), position, new Vector2(-0.35f, 0.35f));
+                {   
+                    int rankLabel = rank + 1;
+                    WriteLabel(rankLabel.ToString(), LabelColor(square), position, UIHelper.RankLabelOffset);
                 }
                 if (rank == 0)
                 {
-                    char fileLabel = Utility.SymbolFromFile[file];
-                    CreateLabel(fileLabel.ToString(), LabelColor(square), position, new Vector2(0.35f, -0.35f));
+                    char fileLabel = Utility.FileToSymbol[file];
+                    WriteLabel(fileLabel.ToString(), LabelColor(square), position, UIHelper.FileLabelOffset);
                 }
             }
         }
@@ -78,7 +147,7 @@ public class BoardRenderer: MonoBehaviour {
         Move move = MoveGenerator.FindMove(Board.SelectedSquare, square);
 
         // ハイライトのマス
-        if (highlightSquares.Any(s => s == square)) 
+        if (highlightSquares.Contains(square)) 
         {
             if (BoardHelper.IsLightSquare(square)) 
             {
@@ -126,22 +195,20 @@ public class BoardRenderer: MonoBehaviour {
             return lightCol;
         }
     }
+
     void DrawSquare(Color color, Vector2 position)
     {   
         GameObject square = Instantiate(squarePrefab, position, Quaternion.identity);
-        square.transform.parent = transform;
         square.layer = LayerMask.NameToLayer("Board");
+        square.transform.parent = transform;
 
         var spriteRenderer = square.GetComponent<SpriteRenderer>();
-        if (spriteRenderer != null)
-        {
-            spriteRenderer.color = color;
-        }
+        spriteRenderer.color = color;
 
         board.Add(square);
     }
 
-    void CreateLabel(string text, Color color, Vector2 position, Vector2 offset)
+    void WriteLabel(string text, Color color, Vector2 position, Vector2 offset)
     {
         GameObject label = new GameObject("Label");
         label.transform.parent = transform;
@@ -154,76 +221,16 @@ public class BoardRenderer: MonoBehaviour {
         textMeshPro.alignment = TextAlignmentOptions.Center;
         textMeshPro.fontStyle = FontStyles.Bold;
 
-        label.transform.localScale = new Vector3(0.025f, 0.025f, 0.025f);
+        label.transform.localScale = UIHelper.LabelScalingSize;
 
         labels.Add(label);
     }
 
-    private Vector3 startMousePosition;
-    private List<GameObject> arrows = new List<GameObject> ();
-    private List<GameObject> arrowHeads = new List<GameObject> ();
-    private List<int> highlightSquares = new List<int> ();
-
-    // 右クリックによる矢印・ハイライトの描画
-    private void Update() 
-    {
-        // 右クリックしたら描画削除
-        if (Input.GetMouseButtonDown(0)) 
-        {
-            foreach (GameObject arrow in arrows)
-            {
-                Destroy(arrow);
-            }
-            foreach (GameObject arrowHead in arrowHeads)
-            {
-                Destroy(arrowHead);
-            }
-            arrows.Clear();
-            arrowHeads.Clear();
-            highlightSquares.Clear();
-
-            RenderBoard();
-        }
-        // 右クリック
-        if (Input.GetMouseButtonDown(1))
-        {
-            startMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMousePosition(), -2f);
-        }
-        // 右クリック解除
-        if (Input.GetMouseButtonUp(1))
-        {   
-            Vector3 endMousePosition = Mouse.GetNearestSquarePosition(Mouse.GetMousePosition(), -2f);
-            int startSquare = Mouse.PositionToSquare(startMousePosition);
-            int endSquare = Mouse.PositionToSquare(endMousePosition);
-            // 盤面外の場合は矢印を作らない
-            if (BoardHelper.IllegalSquare(startSquare)||BoardHelper.IllegalSquare(endSquare)) 
-            {
-            } 
-            // マスのクリックの場合はマスの色の変更
-            else if (startSquare == endSquare) 
-            {
-                int index;
-                if ((index = highlightSquares.FindIndex(s => s == startSquare)) != -1) 
-                {
-                    highlightSquares.RemoveAt(index);
-                } else {
-                    highlightSquares.Add(startSquare);
-                }
-                RenderBoard();
-            } 
-            // 矢印の生成
-            else {
-                CreateArrow(startMousePosition, endMousePosition);
-            }
-        }
-    }
-
-    public void CreateArrow(Vector3 startMousePosition, Vector3 endMousePosition)
+    public void DrawArrow(Vector3 startMousePosition, Vector3 endMousePosition)
     {
         // 矢印の線部分を作成
-        GameObject arrowObject = new GameObject("Arrow");
-        arrows.Add(arrowObject);
-        LineRenderer lineRenderer = arrowObject.AddComponent<LineRenderer>();
+        GameObject lineObject = new GameObject($"Arrow {arrows.Count}");
+        LineRenderer lineRenderer = lineObject.AddComponent<LineRenderer>();
         lineRenderer.startWidth = 0.2f;
         lineRenderer.endWidth = 0.2f;
         lineRenderer.positionCount = 2;
@@ -232,26 +239,25 @@ public class BoardRenderer: MonoBehaviour {
         lineRenderer.endColor = arrowCol;
 
         // 矢印線の終点を調整して三角形と重ならないようにする
-        float arrowHeadOffset = 0.35f; // 矢印先端のサイズ分オフセット
-        Vector3 direction = (endMousePosition - startMousePosition).normalized; // 方向を計算
-        Vector3 adjustedEndPosition = endMousePosition - direction * arrowHeadOffset; // 少し短くする
+        float arrowHeadOffset = 0.35f;
+        Vector3 direction = (endMousePosition - startMousePosition).normalized;
+        Vector3 adjustedEndPosition = endMousePosition - direction * arrowHeadOffset;
 
         lineRenderer.SetPosition(0, startMousePosition);
         lineRenderer.SetPosition(1, adjustedEndPosition);
 
 
         // 矢印の先端部分を作成
-        GameObject arrowHead = new GameObject("ArrowHead");
-        arrowHeads.Add(arrowHead);
-        arrowHead.transform.parent = arrowObject.transform;
-        MeshFilter meshFilter = arrowHead.AddComponent<MeshFilter>();
-        MeshRenderer meshRenderer = arrowHead.AddComponent<MeshRenderer>();
+        GameObject headObject = new GameObject("Head");
+        headObject.transform.parent = lineObject.transform;
+        MeshFilter meshFilter = headObject.AddComponent<MeshFilter>();
+        MeshRenderer meshRenderer = headObject.AddComponent<MeshRenderer>();
         meshRenderer.material = new Material(Shader.Find("Sprites/Default")) { color = arrowCol };
 
         Mesh mesh = new Mesh();
 
         // 矢印先端の三角形を設定
-        float arrowHeadSize = 0.052f; // 矢印先端のサイズ
+        float arrowHeadSize = 0.052f;
         Vector3 basePosition = endMousePosition - direction * arrowHeadSize;
         Vector3 right = Quaternion.Euler(0, 0, 40) * -direction * arrowHeadSize * 7.5f;
         Vector3 left = Quaternion.Euler(0, 0, -40) * -direction * arrowHeadSize * 7.5f;
@@ -265,10 +271,13 @@ public class BoardRenderer: MonoBehaviour {
 
         mesh.triangles = new int[]
         {
-            0, 1, 2 // 三角形を定義
+            0, 1, 2
         };
 
         mesh.RecalculateNormals();
         meshFilter.mesh = mesh;
+
+        ArrowObject arrowObject = new ArrowObject(lineObject, headObject);
+        arrows.Add(arrowObject);
     }
 }

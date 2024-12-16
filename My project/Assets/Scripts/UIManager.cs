@@ -2,10 +2,11 @@ using TMPro; // Required for TextMeshPro
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System.Collections;
+using System.Collections.Generic;
 
 public class UIManager : MonoBehaviour
 {
-    public static int squareTransform = -2;
     public GameObject buttonPrefab;
     public Transform parentTransform;
 
@@ -13,19 +14,21 @@ public class UIManager : MonoBehaviour
     public Color undoButtonColor;
     public Color exportFENButtonColor;
     public Color resetButtonColor;
+    public Color testButtonColor;
 
 
     private Button gameStartButton;
     private Button undoButton;
     private Button exportFENButton;
     private Button resetButton;
-
+    private Button testButton;
     void Start()
     {   
         gameStartButton = CreateButton("Game Start", new Vector2(450, 350), gameStartButtonColor, GameStart);
         undoButton = CreateButton("Undo", new Vector2(450, 250), undoButtonColor, Undo);
         resetButton = CreateButton("Reset", new Vector2(450, 150), resetButtonColor, Reset);
         exportFENButton = CreateButton("Export", new Vector2(450, 50), exportFENButtonColor, Export);
+        testButton = CreateButton("Run Test", new Vector2(450, -100), testButtonColor, RunTest);
     }
 
     void OnDestroy()
@@ -46,6 +49,10 @@ public class UIManager : MonoBehaviour
         {
             resetButton.onClick.RemoveListener(Reset);
         }
+        if (testButton != null)
+        {
+            testButton.onClick.RemoveListener(RunTest);
+        }
     }
     void GameStart() 
     {
@@ -65,6 +72,27 @@ public class UIManager : MonoBehaviour
     void Reset()
     {
         Board.Reset();
+    }
+
+    void RunTest()
+    {
+        StartCoroutine(TestByEach());
+    }
+
+    IEnumerator TestByEach() 
+    {
+        List<KeyValuePair<string, int>> testcases = Test.TestCaseReader();
+        if (testcases != null) 
+        {
+            foreach(KeyValuePair<string, int> testcase in testcases) 
+            {
+                Test.MoveCountTest(testcase.Key, testcase.Value);
+                yield return null;
+            }
+            Logger.Log("Test completed");
+        }
+        
+        Reset();
     }
 
 

@@ -59,11 +59,11 @@ public class Opponent {
             int enPassantExceptionSquare = 0;
             int enPassantExceptionColor = 0;
 
-            int direction = PieceMove.DirectionOffsets[directionIndex];
+            int direction = MoveHelper.DirectionOffsets[directionIndex];
 
-            for (int n = 0; n < PieceMove.NumSquaresToEdge[startSquare][directionIndex]; n++) 
+            for (int n = 0; n < MoveHelper.NumSquaresToEdge[startSquare][directionIndex]; n++) 
             {
-                int targetSquare = startSquare + PieceMove.DirectionOffsets[directionIndex] * (n + 1);
+                int targetSquare = startSquare + MoveHelper.DirectionOffsets[directionIndex] * (n + 1);
                 int pieceOnTargetSquare = Board.Square[targetSquare];
 
                 // アンパサンによる例外調査
@@ -72,9 +72,9 @@ public class Opponent {
                     // 例外条件に該当
                     if (Piece.IsType(pieceOnTargetSquare, Piece.Pawn) && Piece.IsColor(pieceOnTargetSquare, BoardHelper.OppositeColor(enPassantExceptionColor))) 
                     {
-                        for (int i = n + 1; i < PieceMove.NumSquaresToEdge[startSquare][directionIndex]; i++) 
+                        for (int i = n + 1; i < MoveHelper.NumSquaresToEdge[startSquare][directionIndex]; i++) 
                         {
-                            int target = startSquare + PieceMove.DirectionOffsets[directionIndex] * (i + 1);
+                            int target = startSquare + MoveHelper.DirectionOffsets[directionIndex] * (i + 1);
                             int pieceOnTarget = Board.Square[target];
                             // 自分のキングに到達したらアンパサン例外対象に追加し、探索終了
                             if (Piece.IsType(pieceOnTarget, Piece.King) && Piece.IsColor(pieceOnTarget, Board.ColorToMove)) 
@@ -106,7 +106,7 @@ public class Opponent {
                     if (Piece.IsColor(pieceOnTargetSquare, Board.OpponentColor)) 
                     {
                         // 例外としてアンパサンによるピン解除のチェック
-                        if (Piece.IsType(pieceOnTargetSquare, Piece.Pawn) && BoardHelper.Rank(targetSquare) == enPassantRank & PieceMove.HorizontalDirectionOffsets.Contains(direction)) 
+                        if (Piece.IsType(pieceOnTargetSquare, Piece.Pawn) && BoardHelper.Rank(targetSquare) == enPassantRank & MoveHelper.HorizontalDirectionOffsets.Contains(direction)) 
                         {
                             needSearchEnPassantExecption = true;
                             enPassantExceptionColor = Board.OpponentColor;
@@ -176,7 +176,7 @@ public class Opponent {
 
     static void ResolveKnightMoves(int startSquare) 
     {
-        foreach (int targetSquare in PieceMove.SquaresToSearchForKnight[startSquare]) 
+        foreach (int targetSquare in MoveHelper.SquaresToSearchForKnight[startSquare]) 
         {        
             // 攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];
@@ -193,7 +193,7 @@ public class Opponent {
 
     static void ResolveKingMoves(int startSquare) 
     {
-        foreach (int targetSquare in PieceMove.SquaresToSearchForKing[startSquare]) 
+        foreach (int targetSquare in MoveHelper.SquaresToSearchForKing[startSquare]) 
         {
             // 攻撃対象マスに追加
             Board.OpponentAttackingSquares.Add(targetSquare);
@@ -204,8 +204,8 @@ public class Opponent {
 
     static void ResolvePawnMoves(int startSquare) 
     {
-        int colorIndex = BoardHelper.ColorIndexFromColor(Board.OpponentColor);
-        foreach (int targetSquare in PieceMove.SquaresToSearchForPawnCapture[startSquare][colorIndex])
+        int colorIndex = Board.OpponentColorIndex;
+        foreach (int targetSquare in MoveHelper.SquaresToSearchForPawnCapture[startSquare][colorIndex])
         {   
             //　攻撃対象マスに追加
             int pieceOnTargetSquare = Board.Square[targetSquare];

@@ -82,11 +82,7 @@ public class MoveGenerator {
 
     public static Move FindMove(int startSquare, int targetSquare) 
     {
-        int index = moves.FindIndex(move => move.StartSquare == startSquare && move.TargetSquare == targetSquare);
-        if (index == -1) 
-            return Move.NullMove;
-        
-        return moves[index];
+        return moves.Find(move => move.StartSquare == startSquare && move.TargetSquare == targetSquare);
     }
 
     public static List<Move> GenerateMoves (bool onlyGenerateCaptures = false) 
@@ -173,9 +169,9 @@ public class MoveGenerator {
 
         for (int directionIndex = startDirIndex; directionIndex < endDirIndex; directionIndex++) 
         {
-            for (int n = 0; n < PieceMove.NumSquaresToEdge[startSquare][directionIndex]; n++) 
+            for (int n = 0; n < MoveHelper.NumSquaresToEdge[startSquare][directionIndex]; n++) 
             {
-                int targetSquare = startSquare + PieceMove.DirectionOffsets[directionIndex] * (n + 1);
+                int targetSquare = startSquare + MoveHelper.DirectionOffsets[directionIndex] * (n + 1);
                 int targetPiece = Board.Square[targetSquare];
 
                 // 自分の駒があればその方向の探索終了
@@ -198,7 +194,7 @@ public class MoveGenerator {
 
     static void GenerateKingMoves(int startSquare, bool onlyGenerateCaptures = false) 
     {
-        foreach (int targetSquare in PieceMove.SquaresToSearchForKing[startSquare]) 
+        foreach (int targetSquare in MoveHelper.SquaresToSearchForKing[startSquare]) 
         {
             // 自分の駒があればスキップ
             int targetPiece = Board.Square[targetSquare];
@@ -253,7 +249,7 @@ public class MoveGenerator {
 
     static void GenerateKnightMoves(int startSquare, bool onlyGenerateCaptures = false) 
     {
-        foreach (int targetSquare in PieceMove.SquaresToSearchForKnight[startSquare]) 
+        foreach (int targetSquare in MoveHelper.SquaresToSearchForKnight[startSquare]) 
         {       
             // 自分の駒があればスキップ
             int targetPiece = Board.Square[targetSquare];
@@ -307,7 +303,7 @@ public class MoveGenerator {
         }
         
         // キャプチャ
-        foreach (int targetSquareToCapture in PieceMove.SquaresToSearchForPawnCapture[startSquare][BoardHelper.ColorIndexFromColor(Board.ColorToMove)])
+        foreach (int targetSquareToCapture in MoveHelper.SquaresToSearchForPawnCapture[startSquare][Board.MoveColorIndex])
         {   
             targetPiece = Board.Square[targetSquareToCapture];
             if (Piece.IsColor(targetPiece, Board.OpponentColor))

@@ -15,7 +15,7 @@ public static class TranspositionTable
         transPositionTable = new Entry[numEntries];
     }
 
-    public static void Init() 
+    public static void Initialize() 
     {
         const int sizeMB = 64;
         int sizeBytes = sizeMB * 1024 * 1024;
