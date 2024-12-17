@@ -35,6 +35,7 @@ public static class GameResult
 public class GameSetting : MonoBehaviour
 {   
     public const string defaultFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    
     public bool useCustomFen = false;
     public string customFen = "";
 
@@ -44,24 +45,22 @@ public class GameSetting : MonoBehaviour
         Black
     }
 
-    public enum GameMode 
+    public enum Player
     {
-        Human_vs_Human,
-        Human_vs_AI,
-        AI_vs_AI,
+        Human,
+        MyAI,
+        Stockfish
     }
 
-    public GameMode gameMode = GameMode.Human_vs_Human;
-    public AIType opponentAI = AIType.V1;
-    public PlayColor colorToPlayForHuman = PlayColor.White;
-    
-    public AIType AI_1 = AIType.V0;
-    public AIType AI_2 = AIType.V1;
-    public PlayColor colorToPlayForAI_1 = PlayColor.White;
+    public Player PlayerForWhite = Player.Human;
+    public Player PlayerForBlack = Player.MyAI;
+    public int stockfishElo = 1500;
+    public int stockfishSearchDepth = 15;
 
     void Start()
     {   
         Board.InitCallback += Initialize;
+        Board.MakeMoveCompleteCallback += Next;
         Board.ResultCallback += Result;
 
         Initialize();
@@ -70,31 +69,27 @@ public class GameSetting : MonoBehaviour
     void OnDestroy() 
     {
         Board.InitCallback -= Initialize;
+        Board.MakeMoveCompleteCallback -= Next;
         Board.ResultCallback -= Result;
     }
 
-    void Update() 
+    void Next() 
     {
-        // ゲーム外・AI未使用時は実行しない
-        if (Board.Status != GameStatus.InGame || gameMode == GameMode.Human_vs_Human) 
-        {
+        // ゲーム外はスキップ
+        if (Board.Status != GameStatus.InGame) 
             return;
-        }
-        // 人対AIの場合
-        if (gameMode == GameMode.Human_vs_AI && Piece.IsColor(BoardHelper.OppositeColor(PieceColor(colorToPlayForHuman)), Board.ColorToMove)) 
-        {
-            StartCoroutine(AI.FindMove(opponentAI));
-        }
+            
 
-        // AI対AIの場合
-        if (gameMode == GameMode.AI_vs_AI) 
+        switch (CurrentPlayer()) 
         {
-            if (Piece.IsColor(PieceColor(colorToPlayForAI_1), Board.ColorToMove)) 
-            {
-                StartCoroutine(AI.FindMove(AI_1));
-            } else {
-                StartCoroutine(AI.FindMove(AI_2));
-            }
+            case Player.Human:
+                return;
+            case Player.MyAI:
+                StartCoroutine(AIExecutor.MakeMove());
+                break;
+            case Player.Stockfish:
+                StartCoroutine(AIExecutor.MakeMoveByStockfish(stockfishElo, stockfishSearchDepth));
+                break;
         }
     }
 
@@ -102,8 +97,6 @@ public class GameSetting : MonoBehaviour
     {
         string fen = useCustomFen ? customFen : defaultFen;
         Board.LoadPosition(fen);
-        
-        AI.Initialize();
     }
 
     public void Result() 
@@ -114,13 +107,8 @@ public class GameSetting : MonoBehaviour
         } 
     }
 
-    public int PieceColor(PlayColor playColor) 
+    public Player CurrentPlayer() 
     {
-        if (playColor == PlayColor.White) 
-        {
-            return Piece.White;
-        } else {
-            return Piece.Black;
-        }
+        return Board.ColorToMove == Piece.White ? PlayerForWhite : PlayerForBlack;
     }
 }

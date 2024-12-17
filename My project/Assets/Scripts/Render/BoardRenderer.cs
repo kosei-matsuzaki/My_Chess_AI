@@ -131,7 +131,7 @@ public class BoardRenderer: MonoBehaviour {
                 }
                 if (rank == 0)
                 {
-                    char fileLabel = Utility.FileToSymbol[file];
+                    char fileLabel = Converter.FileToSymbol[file];
                     WriteLabel(fileLabel.ToString(), LabelColor(square), position, UIHelper.FileLabelOffset);
                 }
             }

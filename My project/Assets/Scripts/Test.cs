@@ -50,7 +50,7 @@ public class Test
     {
         List<KeyValuePair<string, int>> testcases = new List<KeyValuePair<string, int>> ();
 
-        string filePath = @"Assets\Scripts\Test\testcase.txt";
+        string filePath = @"Assets\Scripts\testcase.txt";
         if (!File.Exists(filePath)) 
         {
             return null;
@@ -74,7 +74,7 @@ public class Test
         Board.LoadPosition(fen);
         Board.Rerender();
 
-        Dictionary<string, int> dict = Stockfish(fen, depth);
+        Dictionary<string, int> dict = Stockfish.CountData(fen, depth);
 
         Stopwatch stopwatch = Stopwatch.StartNew();
         TestInfo info = CountMove(depth, depth, dict, stopwatch);
@@ -116,7 +116,7 @@ public class Test
 
             if (depth == testingDepth) 
             {
-                string moveString = Utility.MoveToString(move);
+                string moveString = Converter.MoveToString(move);
                 
                 // 間違っていた場合は強制終了
                 if (!dict.TryGetValue(moveString, out int expectedCount) || expectedCount != i.totalCount) 
@@ -134,56 +134,5 @@ public class Test
             totalCountInCurrentSearch += i.totalCount;
         }
         return new TestInfo(TestStatus.Succeeded, totalCountInCurrentSearch);
-    }
-
-    // Stockfishを実行し、手数データを取得する
-    static Dictionary<string, int> Stockfish(string fen, int depth) 
-    {
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                //FileName = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
-                FileName = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe",
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
-        };
-        process.Start();
-
-        // Stockfishにコマンドを送る
-        using (var writer = process.StandardInput)
-        {
-            if (writer.BaseStream.CanWrite)
-            {
-                writer.WriteLine($"position fen {fen}");
-                writer.WriteLine("d");
-                writer.WriteLine($"go perft {depth}");
-            }
-        }
-
-        // 出力の読み取り
-        string output;
-        var dict = new Dictionary<string, int>();
-        var regex = new Regex(@"([a-h][1-8][a-h][1-8][qrbn]?): (\d+)");
-
-        while ((output = process.StandardOutput.ReadLine()) != null)
-        {
-            // 出力からDictionaryデータを抽出
-            var match = regex.Match(output);
-            if (match.Success)
-            {
-                string key = match.Groups[1].Value;
-                int value = int.Parse(match.Groups[2].Value);
-                dict[key] = value;
-            }
-        }
-
-        process.WaitForExit();
-        process.Close();
-
-        return dict;
     }
 }

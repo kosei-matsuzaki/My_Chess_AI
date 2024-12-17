@@ -132,6 +132,7 @@ GameObject:
   m_Component:
   - component: {fileID: 510211790}
   - component: {fileID: 510211789}
+  - component: {fileID: 510211796}
   - component: {fileID: 510211795}
   - component: {fileID: 510211794}
   - component: {fileID: 510211793}
@@ -253,13 +254,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   useCustomFen: 1
-  customFen: 6r1/7K/2k2r2/8/8/8/8/8 b - - 0 1
-  gameMode: 1
-  opponentAI: 2
-  colorToPlayForHuman: 0
-  AI_1: 0
-  AI_2: 1
-  colorToPlayForAI_1: 0
+  customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
+  PlayerForWhite: 0
+  PlayerForBlack: 1
+  stockfishElo: 1700
+  stockfishSearchDepth: 15
 --- !u!4 &510211790
 Transform:
   m_ObjectHideFlags: 0
@@ -356,6 +355,23 @@ MonoBehaviour:
   exportFENButtonColor: {r: 0.2239231, g: 0.6415094, b: 0.42567834, a: 1}
   resetButtonColor: {r: 0.8066038, g: 0.55654746, b: 0.33101195, a: 1}
   testButtonColor: {r: 0.8490566, g: 0.4004984, b: 0.440473, a: 1}
+--- !u!114 &510211796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 510211785}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7246c0846fdb2a145aeb9203eed785c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  useMopUpEval: 1
+  useEndgameTransitionEval: 1
+  useOrderingMoves: 1
+  useTranspositionTable: 1
+  useExternalSearch: 0
 --- !u!1 &822811473
 GameObject:
   m_ObjectHideFlags: 0

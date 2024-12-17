@@ -9,7 +9,7 @@ public static class Evaluation
     const int queenValue = 900;
     const int kingValue = 20000;
 
-    static readonly int[,] pawnPositionScoreTable = 
+    static readonly int[,] pawnMiddleGamePositionScoreTable = 
     {
         {  0,  0,  0,  0,  0,  0,  0,  0 },
         { 50, 50, 50, 50, 50, 50, 50, 50 },
@@ -18,6 +18,18 @@ public static class Evaluation
         {  0,  0,  0, 20, 20,  0,  0,  0 },
         {  5, -5, -10,  0,  0, -10, -5,  5 },
         {  5, 10, 10, -20, -20, 10, 10,  5 },
+        {  0,  0,  0,  0,  0,  0,  0,  0 }
+    };
+
+    static readonly int[,] pawnEndGamePositionScoreTable =
+    {
+        {  0,  0,  0,  0,  0,  0,  0,  0 },
+        { 80, 80, 80, 80, 80, 80, 80, 80 },
+        { 50, 50, 50, 50, 50, 50, 50, 50 },
+        { 30, 30, 30, 30, 30, 30, 30, 30 },
+        { 20, 20, 20, 20, 20, 20, 20, 20 },
+        { 10, 10, 10, 10, 10, 10, 10, 10 },
+        {  5,  5,  5,  5,  5,  5,  5,  5 },
         {  0,  0,  0,  0,  0,  0,  0,  0 }
     };
 
@@ -97,7 +109,6 @@ public static class Evaluation
     public const int Add = 1;
     public const int Delete = -1;
     public const int CheckmatedValue = int.MinValue + 1;
-    public const int CheckmateValueThreshold = -CheckmatedValue - 1;
 
     public static int EvaluateWithPosition() 
     {
@@ -117,7 +128,15 @@ public static class Evaluation
         switch(Piece.Type(pieceType)) 
         {
             case Piece.Pawn:
-                Board.EvaluationValue[colorIndex] += (pawnValue + pawnPositionScoreTable[tableRank, file]) * changeType;
+                if (AIExecutor.Setting.UseEndgameTransitionEval)
+                {
+                    int pawnPositionScore = (int)(pawnMiddleGamePositionScoreTable[tableRank, file] * (1 - BoardHelper.EndGameTransitionRate) + pawnEndGamePositionScoreTable[tableRank, file] * BoardHelper.EndGameTransitionRate);
+                    Board.EvaluationValue[colorIndex] += (pawnValue + pawnPositionScore) * changeType;
+                }
+                else 
+                {
+                    Board.EvaluationValue[colorIndex] += (pawnValue + pawnMiddleGamePositionScoreTable[tableRank, file]) * changeType;
+                }
                 break;
             case Piece.Knight:
                 Board.EvaluationValue[colorIndex] += (knightValue + knightPositionScoreTable[tableRank, file]) * changeType;
@@ -132,10 +151,18 @@ public static class Evaluation
                 Board.EvaluationValue[colorIndex] += (queenValue + queenPositionScoreTable[tableRank, file]) * changeType;
                 break;
             case Piece.King:
-                if (BoardHelper.IsEndGame())
-                    Board.EvaluationValue[colorIndex] += (kingValue + kingEndGamePositionScoreTable[tableRank, file]) * changeType;
+                if (AIExecutor.Setting.UseEndgameTransitionEval)
+                {
+                    int kingPositionScore = (int)(kingMiddleGamePositionScoreTable[tableRank, file] * (1 - BoardHelper.EndGameTransitionRate) + kingEndGamePositionScoreTable[tableRank, file] * BoardHelper.EndGameTransitionRate);
+                    Board.EvaluationValue[colorIndex] += (kingValue + kingPositionScore) * changeType;
+                }
                 else 
-                    Board.EvaluationValue[colorIndex] += (kingValue + kingMiddleGamePositionScoreTable[tableRank, file]) * changeType;
+                {
+                    if (BoardHelper.IsEndGame())
+                        Board.EvaluationValue[colorIndex] += (kingValue + kingEndGamePositionScoreTable[tableRank, file]) * changeType;
+                    else 
+                        Board.EvaluationValue[colorIndex] += (kingValue + kingMiddleGamePositionScoreTable[tableRank, file]) * changeType;
+                }
                 break;
             default:
                 break;
@@ -168,7 +195,7 @@ public static class Evaluation
         switch(Piece.Type(pieceType)) 
         {
             case Piece.Pawn:
-                return pawnPositionScoreTable[targetTableRank, targetFile] - pawnPositionScoreTable[startTableRank, startFile];
+                return pawnMiddleGamePositionScoreTable[targetTableRank, targetFile] - pawnMiddleGamePositionScoreTable[startTableRank, startFile];
             case Piece.Knight:
                 return knightPositionScoreTable[targetTableRank, targetFile] - knightPositionScoreTable[startTableRank, startFile];
             case Piece.Bishop:

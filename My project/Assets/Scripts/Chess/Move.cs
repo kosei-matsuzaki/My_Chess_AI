@@ -85,7 +85,7 @@ public class MoveGenerator {
         return moves.Find(move => move.StartSquare == startSquare && move.TargetSquare == targetSquare);
     }
 
-    public static List<Move> GenerateMoves (bool onlyGenerateCaptures = false) 
+    public static List<Move> GenerateMoves (bool capturesOnly = false) 
     {
         moves = new List<Move> ();
         Opponent.ResolveOpponentAttack();
@@ -93,30 +93,30 @@ public class MoveGenerator {
         // ポーン
         for (int i = 0; i < Board.PieceLists[Piece.Pawn | Board.ColorToMove].Count; i++) 
         {
-            GeneratePawnMoves(Board.PieceLists[Piece.Pawn | Board.ColorToMove][i], onlyGenerateCaptures);
+            GeneratePawnMoves(Board.PieceLists[Piece.Pawn | Board.ColorToMove][i], capturesOnly);
         }
         // ナイト
         for (int i = 0; i < Board.PieceLists[Piece.Knight | Board.ColorToMove].Count; i++) 
         {
-            GenerateKnightMoves(Board.PieceLists[Piece.Knight | Board.ColorToMove][i], onlyGenerateCaptures);
+            GenerateKnightMoves(Board.PieceLists[Piece.Knight | Board.ColorToMove][i], capturesOnly);
         }
         // ビショップ
         for (int i = 0; i < Board.PieceLists[Piece.Bishop | Board.ColorToMove].Count; i++) 
         {
-            GenerateSlidingMoves(Board.PieceLists[Piece.Bishop | Board.ColorToMove][i], Piece.Bishop, onlyGenerateCaptures);
+            GenerateSlidingMoves(Board.PieceLists[Piece.Bishop | Board.ColorToMove][i], Piece.Bishop, capturesOnly);
         }
         // クイーン
         for (int i = 0; i < Board.PieceLists[Piece.Queen | Board.ColorToMove].Count; i++) 
         {
-            GenerateSlidingMoves(Board.PieceLists[Piece.Queen | Board.ColorToMove][i], Piece.Queen, onlyGenerateCaptures);
+            GenerateSlidingMoves(Board.PieceLists[Piece.Queen | Board.ColorToMove][i], Piece.Queen, capturesOnly);
         }
         // ルーク
         for (int i = 0; i < Board.PieceLists[Piece.Rook | Board.ColorToMove].Count; i++) 
         {
-            GenerateSlidingMoves(Board.PieceLists[Piece.Rook | Board.ColorToMove][i], Piece.Rook, onlyGenerateCaptures);
+            GenerateSlidingMoves(Board.PieceLists[Piece.Rook | Board.ColorToMove][i], Piece.Rook, capturesOnly);
         }
         // キング
-        GenerateKingMoves(Board.PieceLists[Piece.King | Board.ColorToMove][0], onlyGenerateCaptures);
+        GenerateKingMoves(Board.PieceLists[Piece.King | Board.ColorToMove][0], capturesOnly);
 
         
         return moves;
@@ -162,7 +162,7 @@ public class MoveGenerator {
         moves.Add(move);
     }
 
-    static void GenerateSlidingMoves(int startSquare, int piece, bool onlyGenerateCaptures = false) 
+    static void GenerateSlidingMoves(int startSquare, int piece, bool capturesOnly = false) 
     { 
         int startDirIndex = Piece.IsType (piece, Piece.Bishop) ? 4 : 0;
         int endDirIndex = Piece.IsType(piece, Piece.Rook) ? 4 : 8;
@@ -184,7 +184,7 @@ public class MoveGenerator {
                     AddLegalMove(new Move(startSquare, targetSquare, Move.CaptureFlag));
                     break;
                 } 
-                else if (!onlyGenerateCaptures) 
+                else if (!capturesOnly) 
                 {
                     AddLegalMove(new Move(startSquare, targetSquare, Move.NoFlag));
                 }
@@ -192,7 +192,7 @@ public class MoveGenerator {
         }
     }
 
-    static void GenerateKingMoves(int startSquare, bool onlyGenerateCaptures = false) 
+    static void GenerateKingMoves(int startSquare, bool capturesOnly = false) 
     {
         foreach (int targetSquare in MoveHelper.SquaresToSearchForKing[startSquare]) 
         {
@@ -205,13 +205,13 @@ public class MoveGenerator {
             if (Piece.IsColor(targetPiece, Board.OpponentColor))
                 AddLegalMove(new Move(startSquare, targetSquare, Move.CaptureFlag));
             
-            else if (!onlyGenerateCaptures)
+            else if (!capturesOnly)
                 AddLegalMove(new Move(startSquare, targetSquare, Move.NoFlag));
         }
 
         // キャスリング
         // チェックされているときはキャスリング不可
-        if (Board.OpponentAttackingSquares.Contains(startSquare) || onlyGenerateCaptures)
+        if (Board.OpponentAttackingSquares.Contains(startSquare) || capturesOnly)
             return;
 
         if (Board.CurrentGameState.HasKingsideCastleRight(Board.IsWhiteToMove)) 
@@ -247,7 +247,7 @@ public class MoveGenerator {
         }
     }
 
-    static void GenerateKnightMoves(int startSquare, bool onlyGenerateCaptures = false) 
+    static void GenerateKnightMoves(int startSquare, bool capturesOnly = false) 
     {
         foreach (int targetSquare in MoveHelper.SquaresToSearchForKnight[startSquare]) 
         {       
@@ -260,12 +260,12 @@ public class MoveGenerator {
             if (Piece.IsColor(targetPiece, Board.OpponentColor)) 
                 AddLegalMove(new Move(startSquare, targetSquare, Move.CaptureFlag));
             
-            else if (!onlyGenerateCaptures)
+            else if (!capturesOnly)
                 AddLegalMove(new Move(startSquare, targetSquare, Move.NoFlag));
         }
     }
 
-    static void GeneratePawnMoves(int startSquare, bool onlyGenerateCaptures = false) 
+    static void GeneratePawnMoves(int startSquare, bool capturesOnly = false) 
     {
         // 黒なら下方向
         int direction = Board.IsWhiteToMove ? 1 : -1;
@@ -274,7 +274,7 @@ public class MoveGenerator {
             return;
         
         int targetPiece = Board.Square[targetSquare];
-        if (targetPiece == Piece.None && !onlyGenerateCaptures) 
+        if (targetPiece == Piece.None && !capturesOnly) 
         {
             // プロモーション
             int edgeRank = Board.IsWhiteToMove ? 7 : 0;

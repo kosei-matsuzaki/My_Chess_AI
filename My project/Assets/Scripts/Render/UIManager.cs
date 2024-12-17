@@ -56,7 +56,7 @@ public class UIManager : MonoBehaviour
     }
     void GameStart() 
     {
-        Board.Status = GameStatus.InGame;
+        Board.NextMoveAvailable();
     }
     
     void Undo()
@@ -66,7 +66,7 @@ public class UIManager : MonoBehaviour
 
     void Export()
     {
-        Board.ExportPosition();
+        Logger.Log($"FEN: {Board.Fen()}");
     }
 
     void Reset()

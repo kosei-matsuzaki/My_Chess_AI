@@ -10,7 +10,6 @@ public static class TranspositionTable
     public const int ExactFlag = 0;
     public const int UpperBoundFlag = 1;
     public const int LowerBoundFlag = 2;
-    public const int CheckmateFlag = 3;
 
     public struct Entry
     {
@@ -38,7 +37,7 @@ public static class TranspositionTable
     {
         foreach(int key in entryKeys)
         {
-            transPositionTable[key].Depth -= 3;
+            transPositionTable[key].Depth -= 2;
         }
     }
 
@@ -46,20 +45,10 @@ public static class TranspositionTable
     {
         int entryKey = (int)(Board.ZobristKey % (ulong)transPositionTable.Length);
 
-        // チェックメイトフラグの更新
-        if (flag == ExactFlag && value >= Evaluation.CheckmateValueThreshold - plyFromRoot)
-        {
-            flag = CheckmateFlag;
-        }
-
         // 既に存在する局面
         if (transPositionTable[entryKey].ZobristKey == Board.ZobristKey)
         {   
-            if (depth < transPositionTable[entryKey].Depth)
-                return;
             
-            if (transPositionTable[entryKey].Flag == CheckmateFlag && value <= transPositionTable[entryKey].Value)
-                return;
         }
         else
             entryKeys.Add(entryKey);
@@ -80,39 +69,32 @@ public static class TranspositionTable
     {
         eval = 0;
         int entryKey = (int)(Board.ZobristKey % (ulong)transPositionTable.Length);
-
-        if (transPositionTable[entryKey].ZobristKey != Board.ZobristKey)
-        {
-            return false;
-        }
-
         Entry storedEntry = transPositionTable[entryKey];
 
-        if (depth > storedEntry.Depth)
+        if (depth > storedEntry.Depth || storedEntry.ZobristKey != Board.ZobristKey)
         {
             return false;
         }
 
-        if (storedEntry.Flag == ExactFlag)
+        switch (storedEntry.Flag)
         {
-            eval = storedEntry.Value;
-            return true;
-        }
-        else if (storedEntry.Flag == UpperBoundFlag)
-        {
-            if (storedEntry.Value <= alpha)
-            {
+            case ExactFlag:
                 eval = storedEntry.Value;
                 return true;
-            }
-        }
-        else if (storedEntry.Flag == LowerBoundFlag)
-        {
-            if (storedEntry.Value >= beta)
-            {
-                eval = storedEntry.Value;
-                return true;
-            }
+            case UpperBoundFlag:
+                if (storedEntry.Value <= alpha)
+                {
+                    eval = storedEntry.Value;
+                    return true;
+                }
+                break;
+            case LowerBoundFlag:
+                if (storedEntry.Value >= beta)
+                {
+                    eval = storedEntry.Value;
+                    return true;
+                }
+                break;
         }
 
         return false;

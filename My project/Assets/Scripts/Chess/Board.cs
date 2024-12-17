@@ -58,18 +58,21 @@ public static class Board
 
     // コールバック変数
     public static event Action InitCallback;
-
-    // 描画のコールバック変数
     public static event Action RenderPieceCallback;
     public static event Action RenderBoardCallback;
-
-    // ゲーム結果のコールバック変数
+    public static event Action MakeMoveCompleteCallback;
     public static event Action ResultCallback;
 
     // 初期化コールバック
     public static void Reset() 
     {
         InitCallback.Invoke();
+    }
+
+    public static void NextMoveAvailable() 
+    {
+        Status = GameStatus.InGame;
+        MakeMoveCompleteCallback.Invoke();
     }
 
     // 初期化
@@ -146,7 +149,7 @@ public static class Board
         Rerender();
     }
 
-    public static void ExportPosition () 
+    public static string Fen () 
     {
         FenUtility.PostitionInfo position = new FenUtility.PostitionInfo(
             Square,
@@ -157,20 +160,18 @@ public static class Board
             CurrentGameState.HasKingsideCastleRight(false),
             CurrentGameState.HasQueensideCastleRight(false)
         );
-        string fen = FenUtility.PositionToFen(position);
-        Logger.Log($"Exported FEN: {fen}");
 
-        Logger.Log($"Zobrist Key: {ZobristKey}");
+        return FenUtility.PositionToFen(position);
     }
 
     // レンダリング
     public static void Rerender(bool onlyBoard = false) 
     {   
+        RenderBoardCallback.Invoke();
         if (!onlyBoard)
         {
             RenderPieceCallback.Invoke();
         }
-        RenderBoardCallback.Invoke();
     }
 
     // 駒を動かす
@@ -386,7 +387,12 @@ public static class Board
 
         if (!inSearch)
         {
-            Status = GameStatus.InGame;
+            // ボードの再描画
+            SelectedSquare = -1;
+            Rerender();
+
+            // 音の再生
+            SoundHelper.PlaySound(moveFlag);
 
             // 候補手の更新
             List<Move> moves = MoveGenerator.GenerateMoves();
@@ -403,13 +409,10 @@ public static class Board
                 }
                 ResultCallback.Invoke();
             }
-
-            // ボードの再描画
-            SelectedSquare = -1;
-            Rerender();
-
-            // 音の再生
-            SoundHelper.PlaySound(moveFlag);
+            else 
+            {
+                NextMoveAvailable();
+            }
         }
     }
 
@@ -491,6 +494,8 @@ public static class Board
                 break;
 
             case Move.CaptureFlag:
+                RemainingPieceCount ++;
+
                 // 移動元
                 Square[movedFrom] = movedPiece;
                 PieceLists[movedPiece].AddPieceAtSquare(movedFrom);
@@ -505,11 +510,11 @@ public static class Board
                 PieceLists[capturedPiece].AddPieceAtSquare(movedTo);
                 Evaluation.UpdateEvaluationValue(movedTo, capturedPieceType, OpponentColor, Evaluation.Add);
 
-                RemainingPieceCount ++;
-
                 break;
 
             case Move.EnPassantCaptureFlag:
+                RemainingPieceCount ++;
+
                 // 移動元
                 Square[movedFrom] = movedPiece;
                 PieceLists[movedPiece].AddPieceAtSquare(movedFrom);
@@ -526,8 +531,6 @@ public static class Board
                 PieceLists[capturedPiece].AddPieceAtSquare(movedTo + offset);
                 Evaluation.UpdateEvaluationValue(movedTo + offset, capturedPieceType, OpponentColor, Evaluation.Add);
 
-                RemainingPieceCount ++;
-                
                 break;
 
             case Move.PromoteToBishopFlag:
@@ -550,6 +553,8 @@ public static class Board
             case Move.PromoteToKnightFlag | Move.CaptureFlag:
             case Move.PromoteToRookFlag | Move.CaptureFlag:
             case Move.PromoteToQueenFlag | Move.CaptureFlag:
+                RemainingPieceCount ++;
+                
                 // 移動元
                 Square[movedFrom] = movedPiece;
                 PieceLists[movedPiece].AddPieceAtSquare(movedFrom);
@@ -563,8 +568,6 @@ public static class Board
                 // キャプチャによる更新
                 PieceLists[capturedPiece].AddPieceAtSquare(movedTo);
                 Evaluation.UpdateEvaluationValue(movedTo, capturedPieceType, OpponentColor, Evaluation.Add);
-
-                RemainingPieceCount ++;
 
                 break;
 
@@ -603,14 +606,14 @@ public static class Board
         CurrentGameState = GameStateHistory.Peek();
 
         if (!inSearch)
-        {
-            Status = GameStatus.InGame;
+        {   
+            // 再描画
+            Rerender();
  
             // 候補手の更新
             MoveGenerator.GenerateMoves();
 
-            // 再描画
-            Rerender();
+            NextMoveAvailable();
         }
     }
 
@@ -666,6 +669,11 @@ public static class BoardHelper {
         return 0 > square || square > 63;
     }
 
+    public static int ManhatanSquareDistance(int square1, int square2) 
+    {
+        return Mathf.Abs(Rank(square1) - Rank(square2)) + Mathf.Abs(File(square1) - File(square2));
+    }
+
     public static bool IsEndGame() 
     {
         return Board.RemainingPieceCount < 10;
@@ -675,4 +683,6 @@ public static class BoardHelper {
     {
         return 30 - Board.RemainingPieceCount;
     }
+
+    public static float EndGameTransitionRate => (float)(32 - Board.RemainingPieceCount) / 32;
 }
