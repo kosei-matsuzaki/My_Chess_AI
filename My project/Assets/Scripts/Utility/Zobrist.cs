@@ -7,7 +7,7 @@ public class Zobrist
 {
     public static readonly ulong[,] squareTable;
 
-    public static readonly Dictionary<int, int> PieceToZobristKey = new Dictionary<int, int> () 
+    public static readonly Dictionary<int, int> PieceToZobristKey = new Dictionary<int, int>() 
     {
         [Piece.King | Piece.White] = 0, 
         [Piece.Queen | Piece.White] = 1,
@@ -27,7 +27,7 @@ public class Zobrist
     public static readonly ulong[] castlingRightsTable;
     public static readonly ulong sideToMove;
 
-    private static readonly Random Random = new Random();
+    private static readonly Random Random = new Random(29426028);
 
     static Zobrist()
     {   

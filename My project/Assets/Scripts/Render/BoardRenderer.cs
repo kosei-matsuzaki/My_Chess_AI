@@ -120,7 +120,7 @@ public class BoardRenderer: MonoBehaviour {
             {   
                 int square = BoardHelper.SquareIndex(rank, file);
                 var squareColor = SquareColor(square);
-                var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransform, -UIHelper.BoardSize + rank);
+                var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransformX, -UIHelper.BoardSize + rank);
 
                 DrawSquare(squareColor, position);
 

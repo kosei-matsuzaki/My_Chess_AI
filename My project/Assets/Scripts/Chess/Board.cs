@@ -669,19 +669,19 @@ public static class BoardHelper {
         return 0 > square || square > 63;
     }
 
-    public static int ManhatanSquareDistance(int square1, int square2) 
+    public static int ManhatanDistanceBetweenSquares(int square1, int square2) 
     {
         return Mathf.Abs(Rank(square1) - Rank(square2)) + Mathf.Abs(File(square1) - File(square2));
     }
 
-    public static bool IsEndGame() 
+    public static int ManhatanDistanceFromCenter(int square)
     {
-        return Board.RemainingPieceCount < 10;
-    }
+        int rank = Rank(square);
+        int file = File(square);
 
-    public static int EndGameWeight() 
-    {
-        return 30 - Board.RemainingPieceCount;
+        int dstToCenterFile = Math.Max(3 - file, file - 4);
+        int dstToCenterRank = Math.Max(3 - rank, rank - 4);
+        return dstToCenterFile + dstToCenterRank;
     }
 
     public static float EndGameTransitionRate => (float)(32 - Board.RemainingPieceCount) / 32;

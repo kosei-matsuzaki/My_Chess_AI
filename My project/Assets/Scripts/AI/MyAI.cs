@@ -18,13 +18,14 @@ public static class MyAI
         transpositionFound = 0;
         bestEvaluationThisIteration = 0;
         bestMoveThisIteration = Move.NullMove;
-
+        
+        // 探索時間終了まで探索
         for (int depth = 1; depth < int.MaxValue; depth++) 
         {
-            int evaluation = Search(depth, 0, int.MinValue + 1, int.MaxValue, 0);
+            Search(depth, 0, Evaluation.NegativeInfinity, Evaluation.PositiveInfinity, 0);
             searchedDepth = depth;
 
-            if (AIExecutor.SearchCancelled || -(Evaluation.CheckmatedValue + depth - 1) < evaluation)
+            if (AIExecutor.SearchCancelled)
                 break;
         }
 
@@ -40,41 +41,59 @@ public static class MyAI
 
         searchedPosition ++;
 
-        if (AIExecutor.Setting.UseTranspositionTable && plyFromRoot > 0) 
+        if (plyFromRoot > 0)
         {
-            if (TranspositionTable.TryLookUpEvaluation(depth, plyFromRoot, alpha, beta, out int eval)) 
+            // チェックメイトの手順が既知であるため探索不要
+            alpha = Math.Max(alpha, -Evaluation.CheckmateValue + plyFromRoot);
+            beta = Math.Min(beta, Evaluation.CheckmateValue - plyFromRoot);
+            if (alpha >= beta)
             {
-                transpositionFound ++;
-                return eval;
+                return alpha;
+            }
+
+            // 置換表への登録
+            if (AIExecutor.Setting.UseTranspositionTable) 
+            {
+                if (TranspositionTable.TryLookUpEvaluation(depth, plyFromRoot, alpha, beta, out int eval)) 
+                {
+                    transpositionFound ++;
+                    return eval;
+                }
             }
         }
-        if (depth == 0) 
-        {        
-            int evaluation = SearchTrade(int.MinValue + 1, int.MaxValue);
 
-            if (BoardHelper.IsEndGame() && AIExecutor.Setting.UseMopUpEval)
+
+        if (depth == 0) 
+        {   
+            // 駒交換による評価
+            int evaluation = SearchTrade(Evaluation.NegativeInfinity, Evaluation.PositiveInfinity);
+
+            if (AIExecutor.Setting.UseMopUpEval)
             {
-                int friendlyKingSquare = Board.PieceLists[Piece.King | Board.ColorToMove][0];
-                int opponentKingSquare = Board.PieceLists[Piece.King | Board.OpponentColor][0];
-                evaluation += ForchKingToCornerEndgameEval(friendlyKingSquare, opponentKingSquare, BoardHelper.EndGameWeight());
+                evaluation += Evaluation.MopUpEval();
             }
 
             return evaluation;
         }
 
         List<Move> moves = MoveGenerator.GenerateMoves();
+
+        // チェックメイトまたはステイルメイト
         if (moves.Count == 0) 
         {
             if (Board.PlayerInCheck) 
-                return Evaluation.CheckmatedValue + plyFromRoot;
-            else 
-                return 0;
+            {
+                int mateScore = Evaluation.CheckmateValue - plyFromRoot;
+                return -mateScore;
+            }
+            
+            return 0;
         }
 
         if (AIExecutor.Setting.UseOrderingMoves)
         {   
             Move searchThisMoveFirst = plyFromRoot == 0 ? bestMoveThisIteration : Move.NullMove;
-            Evaluation.OrderMoves(moves, searchThisMoveFirst);
+            MoveOrderer.OrderMoves(moves, searchThisMoveFirst);
         }
 
         int evalFlag = TranspositionTable.UpperBoundFlag;
@@ -106,6 +125,7 @@ public static class MyAI
                 alpha = evaluation;
                 evalFlag = TranspositionTable.ExactFlag;
                 bestMoveInCurrentSearch = moves[i];
+
                 if (plyFromRoot == 0) 
                 {
                     bestMoveThisIteration = moves[i];
@@ -149,7 +169,7 @@ public static class MyAI
             return 0;
         }
 
-        int evaluation = Evaluation.EvaluateWithPosition();
+        int evaluation = Evaluation.PosistionEval();
         if (evaluation >= beta)
             return beta;
 
@@ -159,7 +179,7 @@ public static class MyAI
 
         if (AIExecutor.Setting.UseOrderingMoves)
         {
-            Evaluation.OrderMoves(captureMoves, Move.NullMove);
+            MoveOrderer.OrderMoves(captureMoves, Move.NullMove);
         }
 
         foreach(Move captureMove in captureMoves) 
@@ -178,25 +198,5 @@ public static class MyAI
         }
 
         return alpha;
-    }
-
-    static int ForchKingToCornerEndgameEval (int friendlyKingSquare, int opponentKingSquare, float endgameWeight) 
-    {
-        int evaluation = 0;
-
-        // 相手のキングが端に行くほど良い
-        int opponentKingRank = BoardHelper.Rank(opponentKingSquare);
-        int opponentKingFile = BoardHelper.File(opponentKingSquare);
-
-        int opponentKingDstToCenterFile = Math.Max(3 - opponentKingFile, opponentKingFile - 4);
-        int opponentKingDstToCenterRank = Math.Max(3 - opponentKingRank, opponentKingRank - 4);
-        int opponentKingDstFromCenter = opponentKingDstToCenterFile + opponentKingDstToCenterRank;
-        evaluation += opponentKingDstFromCenter;
-
-        // 自分のキングを相手のキングに近づけチェックメイト
-        int dstBetweenKings = BoardHelper.ManhatanSquareDistance(friendlyKingSquare, opponentKingSquare);
-        evaluation += 14 - dstBetweenKings;
-
-        return  (int)(evaluation * 10 * endgameWeight);
     }
 }

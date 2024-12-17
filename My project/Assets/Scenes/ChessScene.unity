@@ -301,6 +301,7 @@ GameObject:
   m_Component:
   - component: {fileID: 871257793}
   - component: {fileID: 871257805}
+  - component: {fileID: 871257806}
   - component: {fileID: 871257804}
   - component: {fileID: 871257803}
   - component: {fileID: 871257802}
@@ -499,11 +500,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   buttonPrefab: {fileID: 3005292521328405136, guid: 26451a59d07052143995f23d03e1acb6, type: 3}
+  textPrefab: {fileID: 3302319855817788298, guid: 681455d03fe533d4cb64b6b63eab1cf9, type: 3}
   parentTransform: {fileID: 765874957}
   gameStartButtonColor: {r: 0.745283, g: 0.5492177, b: 0.20038268, a: 1}
   undoButtonColor: {r: 0.2284006, g: 0.3490566, b: 0.22227661, a: 1}
   exportFENButtonColor: {r: 0.21626917, g: 0.43276808, b: 0.5660378, a: 1}
   resetButtonColor: {r: 0.23696156, g: 0.36190447, b: 0.6698113, a: 1}
+  testButtonColor: {r: 0.43479416, g: 0.3254272, b: 0.6698113, a: 1}
 --- !u!114 &871257805
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -516,15 +519,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  runTest: 0
-  useCustomFen: 1
-  customFen: B7/8/8/3bkp2/6p1/6P1/5K2/8 w - - 0 1
-  gameMode: 0
-  opponentAI: 2
-  colorToPlayForHuman: 0
-  AI_1: 0
-  AI_2: 2
-  colorToPlayForAI_1: 0
+  useCustomFen: 0
+  customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
+  PlayerForWhite: 1
+  PlayerForBlack: 0
+  stockfishElo: 2000
+  stockfishSearchDepth: 20
+--- !u!114 &871257806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 871257790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7246c0846fdb2a145aeb9203eed785c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxSearchTime: 2000
+  useMopUpEval: 1
+  useEndgameTransitionEval: 1
+  useOrderingMoves: 1
+  useTranspositionTable: 1
+  useExternalSearch: 1
 --- !u!1 &1058914712
 GameObject:
   m_ObjectHideFlags: 0

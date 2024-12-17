@@ -8,7 +8,7 @@ public class UIHelper
     public const float PieceZLayer = -1f;
     public const float ActionZLayer = -2f;
 
-    public const int SquareTransform = -2;
+    public const int SquareTransformX = -2;
     
     public static Vector2 RankLabelOffset = new Vector2(-0.35f, 0.35f);
     public static Vector2 FileLabelOffset = new Vector2(0.35f, -0.35f);
@@ -37,7 +37,7 @@ public class UIHelper
     // 中心座標からマスのインデックスを取得
     public static int PositionToSquare(Vector3 position) 
     {
-        float file = position.x - SquareTransform + BoardSize;
+        float file = position.x - SquareTransformX + BoardSize;
         float rank = position.y + BoardSize;
 
         int squareIndex = BoardHelper.SquareIndex(rank, file);

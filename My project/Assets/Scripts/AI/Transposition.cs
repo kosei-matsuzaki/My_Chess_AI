@@ -5,7 +5,15 @@ using UnityEditor.Experimental.GraphView;
 public static class TranspositionTable
 {
     private static Entry[] transPositionTable;
-    private static HashSet<int> entryKeys;
+    private static HashSet<ulong> entryKeys;
+    private readonly static ulong count;
+    private static ulong Key
+    {
+        get
+        {
+            return Board.CurrentGameState.zobristKey % count;
+        }
+    }
 
     public const int ExactFlag = 0;
     public const int UpperBoundFlag = 1;
@@ -15,13 +23,12 @@ public static class TranspositionTable
     {
         public ulong ZobristKey;
         public int Depth;
-        public int PlyFromRoot;
         public int Value;
         public int Flag;
         public Move BestMove;
     }
 
-    public static void Initialize() 
+    static TranspositionTable()
     {
         const int sizeMB = 64;
         int sizeBytes = sizeMB * 1024 * 1024;
@@ -29,37 +36,50 @@ public static class TranspositionTable
         int numEntries = sizeBytes / ttEntrySizeBytes;
         
         transPositionTable = new Entry[numEntries];
+        count = (ulong)numEntries;
 
-        entryKeys = new HashSet<int> ();
+        entryKeys = new HashSet<ulong> ();
     }
 
-    public static void UpdateGeneration()
+    public static void Initialize() 
     {
-        foreach(int key in entryKeys)
+        for (int i = 0; i < transPositionTable.Length; i++)
         {
-            transPositionTable[key].Depth -= 2;
+            transPositionTable[i] = new Entry();
         }
+        entryKeys.Clear();
+    }
+    
+    static int CorrectMateScoreForStorage(int score, int plyFromRoot)
+    {
+        if (Evaluation.IsMateScore(score))
+        {
+            int sign = System.Math.Sign(score);
+            return (score * sign + plyFromRoot) * sign;
+        }
+        return score;
+    }
+
+    static int CorrectRetrievedMateScore(int score, int plyFromRoot)
+    {
+        if (Evaluation.IsMateScore(score))
+        {
+            int sign = System.Math.Sign(score);
+            return (score * sign - plyFromRoot) * sign;
+        }
+        return score;
     }
 
     public static void StoreEvaluation(int depth, int plyFromRoot, int value, int flag, Move move)
     {
-        int entryKey = (int)(Board.ZobristKey % (ulong)transPositionTable.Length);
-
-        // 既に存在する局面
-        if (transPositionTable[entryKey].ZobristKey == Board.ZobristKey)
-        {   
-            
-        }
-        else
-            entryKeys.Add(entryKey);
+        entryKeys.Add(Key);
 
         // 新規登録または置き換えの実行
-        transPositionTable[entryKey] = new Entry
+        transPositionTable[Key] = new Entry
         {
             ZobristKey = Board.ZobristKey,
             Depth = depth,
-            PlyFromRoot = plyFromRoot,
-            Value = value,
+            Value = CorrectMateScoreForStorage(value, plyFromRoot),
             Flag = flag,
             BestMove = move
         };
@@ -68,30 +88,29 @@ public static class TranspositionTable
     public static bool TryLookUpEvaluation(int depth, int plyFromRoot, int alpha, int beta, out int eval)
     {
         eval = 0;
-        int entryKey = (int)(Board.ZobristKey % (ulong)transPositionTable.Length);
-        Entry storedEntry = transPositionTable[entryKey];
+        Entry entry = transPositionTable[Key];
 
-        if (depth > storedEntry.Depth || storedEntry.ZobristKey != Board.ZobristKey)
+        if (depth > entry.Depth || entry.ZobristKey != Board.ZobristKey)
         {
             return false;
         }
 
-        switch (storedEntry.Flag)
+        switch (entry.Flag)
         {
             case ExactFlag:
-                eval = storedEntry.Value;
+                eval = CorrectRetrievedMateScore(entry.Value, plyFromRoot);
                 return true;
             case UpperBoundFlag:
-                if (storedEntry.Value <= alpha)
+                if (entry.Value <= alpha)
                 {
-                    eval = storedEntry.Value;
+                    eval = CorrectRetrievedMateScore(entry.Value, plyFromRoot);
                     return true;
                 }
                 break;
             case LowerBoundFlag:
-                if (storedEntry.Value >= beta)
+                if (entry.Value >= beta)
                 {
-                    eval = storedEntry.Value;
+                    eval = CorrectRetrievedMateScore(entry.Value, plyFromRoot);
                     return true;
                 }
                 break;
@@ -102,6 +121,6 @@ public static class TranspositionTable
 
     public static double GetOccupancyRate()
     {
-        return (double)entryKeys.Count / transPositionTable.Length;
+        return (double)entryKeys.Count / count;
     }
 }

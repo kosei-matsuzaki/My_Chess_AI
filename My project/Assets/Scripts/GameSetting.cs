@@ -14,19 +14,25 @@ public static class GameResult
     public const int WinnerBlack = 2;
     public const int Draw = 3;
     public const int Stalemate = 4;
+    public const int ThreefoldRepetition = 5;
+    public const int FiftyMoveRule = 6;
 
     public static string String(int result)
     {
         switch (result) 
         {
             case WinnerWhite:
-                return "Checkmate! White wins";
+                return "White Wins";
             case WinnerBlack:
-                return "Checkmate! Black wins";
+                return "Black Wins";
             case Draw:
                 return "Draw";
             case Stalemate:
-                return "Draw (stalemate)";
+                return "Draw by Stalemate";
+            case ThreefoldRepetition:
+                return "Draw by Threefold Repetition";
+            case FiftyMoveRule:
+                return "Draw by Fifty Move Rule";
         }
         return "";
     }
@@ -54,14 +60,13 @@ public class GameSetting : MonoBehaviour
 
     public Player PlayerForWhite = Player.Human;
     public Player PlayerForBlack = Player.MyAI;
-    public int stockfishElo = 1500;
-    public int stockfishSearchDepth = 15;
+    public int stockfishElo = 2000;
+    public int stockfishSearchDepth = 20;
 
     void Start()
     {   
         Board.InitCallback += Initialize;
         Board.MakeMoveCompleteCallback += Next;
-        Board.ResultCallback += Result;
 
         Initialize();
     }
@@ -70,7 +75,6 @@ public class GameSetting : MonoBehaviour
     {
         Board.InitCallback -= Initialize;
         Board.MakeMoveCompleteCallback -= Next;
-        Board.ResultCallback -= Result;
     }
 
     void Next() 
@@ -97,14 +101,6 @@ public class GameSetting : MonoBehaviour
     {
         string fen = useCustomFen ? customFen : defaultFen;
         Board.LoadPosition(fen);
-    }
-
-    public void Result() 
-    {
-        if (Board.Status == GameStatus.AfterGame) 
-        {
-            Logger.Log(GameResult.String(Board.Result));
-        } 
     }
 
     public Player CurrentPlayer() 

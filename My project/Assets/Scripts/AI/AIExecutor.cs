@@ -12,12 +12,12 @@ public enum AIType
 
 public static class AIExecutor
 {   
-    public const int MaxSearchTime = 5000;
     public const int WaitingTime = 100;
     public static bool SearchCancelled;
 
     public struct Settings
     {
+        public int MaxSearchTime;
         public bool UseMopUpEval;
         public bool UseEndgameTransitionEval;
 
@@ -25,8 +25,9 @@ public static class AIExecutor
         public bool UseTranspositionTable;
         public bool UseExternalSearch;
 
-        public Settings(bool useMopUpEval, bool useEndgameTransitionEval, bool useOrderingMoves, bool useTranspositionTable, bool useExternalSearch)
+        public Settings(int maxSearchTime, bool useMopUpEval, bool useEndgameTransitionEval, bool useOrderingMoves, bool useTranspositionTable, bool useExternalSearch)
         {
+            MaxSearchTime = maxSearchTime;
             UseMopUpEval = useMopUpEval;
             UseEndgameTransitionEval = useEndgameTransitionEval;
             UseOrderingMoves = useOrderingMoves;
@@ -70,13 +71,12 @@ public static class AIExecutor
         yield return null;
 
         SearchCancelled = false;
-        TranspositionTable.UpdateGeneration();
 
         Task.Run(() => {
             searchInfo = MyAI.StartSearch();
         });
 
-        Thread.Sleep(MaxSearchTime);
+        Thread.Sleep(Setting.MaxSearchTime);
         SearchCancelled = true;
 
         // タスクの完了まで待機

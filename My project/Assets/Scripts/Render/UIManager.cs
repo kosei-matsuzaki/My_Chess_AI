@@ -8,6 +8,8 @@ using System.Collections.Generic;
 public class UIManager : MonoBehaviour
 {
     public GameObject buttonPrefab;
+    public GameObject textPrefab;
+
     public Transform parentTransform;
 
     public Color gameStartButtonColor;
@@ -29,6 +31,8 @@ public class UIManager : MonoBehaviour
         resetButton = CreateButton("Reset", new Vector2(450, 150), resetButtonColor, Reset);
         exportFENButton = CreateButton("Export", new Vector2(450, 50), exportFENButtonColor, Export);
         testButton = CreateButton("Run Test", new Vector2(450, -100), testButtonColor, RunTest);
+
+        Board.ResultCallback += Result;
     }
 
     void OnDestroy()
@@ -53,7 +57,10 @@ public class UIManager : MonoBehaviour
         {
             testButton.onClick.RemoveListener(RunTest);
         }
+
+        Board.ResultCallback -= Result;
     }
+
     void GameStart() 
     {
         Board.NextMoveAvailable();
@@ -72,11 +79,21 @@ public class UIManager : MonoBehaviour
     void Reset()
     {
         Board.Reset();
+
+        DeleteText();
     }
 
     void RunTest()
     {
         StartCoroutine(TestByEach());
+    }
+
+    public void Result() 
+    {
+        if (Board.Status == GameStatus.AfterGame) 
+        {
+            CreateText(GameResult.String(Board.Result));
+        }
     }
 
     IEnumerator TestByEach() 
@@ -132,5 +149,27 @@ public class UIManager : MonoBehaviour
         }
 
         return buttonComponent;
+    }
+
+    private void CreateText(string text)
+    {
+        GameObject textObj = Instantiate(textPrefab, parentTransform);
+
+        TMP_Text textComponent = textObj.GetComponent<TMP_Text>();
+        if (textComponent != null)
+        {
+            textComponent.text = text;
+        }
+    }
+
+    private void DeleteText()
+    {
+        foreach (Transform child in parentTransform)
+        {
+            if (child.gameObject.GetComponent<TMP_Text>() != null)
+            {
+                Destroy(child.gameObject);
+            }
+        }
     }
 }

@@ -94,7 +94,7 @@ public class PieceRenderer : MonoBehaviour
             int file = BoardHelper.File(i);
             int rank = BoardHelper.Rank(i);
 
-            var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransform, -UIHelper.BoardSize + rank);
+            var position = new Vector2(-UIHelper.BoardSize + file + UIHelper.SquareTransformX, -UIHelper.BoardSize + rank);
             DrawPiece(piece, position);
         }
     }
