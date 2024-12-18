@@ -68,7 +68,10 @@ public class UIManager : MonoBehaviour
     
     void Undo()
     {
-        Board.UnmakeMove(Move.NullMove, inSearch: false);
+        if (Board.Status == GameStatus.InGame)
+        {
+            Board.UnmakeMove(Move.NullMove, inSearch: false);
+        }
     }
 
     void Export()

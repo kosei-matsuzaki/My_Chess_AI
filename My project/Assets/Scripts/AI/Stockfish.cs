@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 
 public class Stockfish
 {
-    // const string PathToStockfish = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
-    const string PathToStockfish = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
+    const string PathToStockfish = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
+    //const string PathToStockfish = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
     
     
     // Stockfishを実行し、手数データを取得する
@@ -56,7 +56,8 @@ public class Stockfish
 
         return dict;
     }
-    public static (string bestMove, int evaluation) GenerateNextMove(string fen, int elo, int depth)
+
+    public static (string bestMove, int evaluation) GenerateNextMove(string fen, int elo, int searchTime)
     {
         var process = new Process
         {
@@ -83,7 +84,7 @@ public class Stockfish
                 writer.WriteLine("setoption name UCI_LimitStrength value true");
                 writer.WriteLine($"setoption name UCI_Elo value {elo}");
                 writer.WriteLine($"position fen {fen}");
-                writer.WriteLine($"go depth {depth}");
+                writer.WriteLine($"go movetime {searchTime}");
             }
 
             var bestMoveRegex = new Regex(@"bestmove\s([a-h][1-8][a-h][1-8][qrbn]?)");

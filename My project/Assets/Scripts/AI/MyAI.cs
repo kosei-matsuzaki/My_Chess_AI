@@ -43,6 +43,12 @@ public static class MyAI
 
         if (plyFromRoot > 0)
         {
+            // 引き分け
+            if (Board.IsDraw || Board.FiftyMoveRuleCount >= 100) 
+            {
+                return 0;
+            }
+
             // チェックメイトの手順が既知であるため探索不要
             alpha = Math.Max(alpha, -Evaluation.CheckmateValue + plyFromRoot);
             beta = Math.Min(beta, Evaluation.CheckmateValue - plyFromRoot);
@@ -86,8 +92,9 @@ public static class MyAI
                 int mateScore = Evaluation.CheckmateValue - plyFromRoot;
                 return -mateScore;
             }
-            
-            return 0;
+            else {
+                return 0;
+            }
         }
 
         if (AIExecutor.Setting.UseOrderingMoves)

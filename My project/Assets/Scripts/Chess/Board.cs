@@ -9,7 +9,7 @@ public static class Board
     // ボード・ピース管理配列
     public static int[] Square;
     public static List<PieceList> PieceLists;
-    public static int RemainingPieceCount;
+    public static int RemainingPieceCountWithoutKing;
 
     // 評価値
     public static int[] EvaluationValue;
@@ -34,7 +34,7 @@ public static class Board
     public static Stack<GameState> GameStateHistory;
     public static GameState CurrentGameState;
     public static ulong ZobristKey => CurrentGameState.zobristKey;
-    public static int PlyCount => CurrentGameState.plyCount;
+    public static int FiftyMoveRuleCount => CurrentGameState.fiftyMoveRuleCount;
 
 
     public static Stack<ulong> RepetitionPositionHistory; 
@@ -59,6 +59,7 @@ public static class Board
     public static List<HashSet<int>> OpponentPinningSquaresLists;
     public static int OpponentEnpassantExceptionTargetSquare;
     public static bool PlayerInCheck => OpponentCheckingPiecesCount > 0;
+    public static bool IsDraw => BoardHelper.IsDrawByImpossibleCheckmate();
 
 
     // コールバック変数
@@ -101,7 +102,7 @@ public static class Board
         }
 
         EvaluationValue = new int[2];
-        RemainingPieceCount = 0;
+        RemainingPieceCountWithoutKing = 0;
 
         SelectedSquare = -1;
     }
@@ -121,7 +122,10 @@ public static class Board
             {
                 Square[squareIndex] = piece;
                 PieceLists[piece].AddPieceAtSquare(squareIndex);
-                RemainingPieceCount ++;
+                if (!Piece.IsType(piece, Piece.King))
+                {
+                    RemainingPieceCountWithoutKing ++;
+                }
             }
         }
 
@@ -162,7 +166,7 @@ public static class Board
             IsWhiteToMove,
             CurrentGameState.enPassantSquare,
             CurrentGameState.fiftyMoveRuleCount,
-            PlyCount,
+            CurrentGameState.plyCount,
             CurrentGameState.HasKingsideCastleRight(true),
             CurrentGameState.HasQueensideCastleRight(true),
             CurrentGameState.HasKingsideCastleRight(false),
@@ -250,7 +254,7 @@ public static class Board
                 // キャスリングの更新
                 newCastlingRights = UpdateCastlingRights(startSquare, targetSquare, newCastlingRights);
 
-                RemainingPieceCount --;
+                RemainingPieceCountWithoutKing --;
                 break;
             
             case Move.EnPassantCaptureFlag:
@@ -273,7 +277,7 @@ public static class Board
                 newZobristKey ^= Zobrist.squareTable[Zobrist.PieceToZobristKey[capturedPiece], targetSquare + offset];
                 Evaluation.UpdateEvaluationValue(targetSquare + offset, capturedPieceType, OpponentColor, Evaluation.Delete);
 
-                RemainingPieceCount --;
+                RemainingPieceCountWithoutKing --;
                 break;
 
             case Move.DoublePawnFlag:
@@ -336,7 +340,7 @@ public static class Board
                 // キャスリングの更新
                 newCastlingRights = UpdateCastlingRights(startSquare, targetSquare, newCastlingRights);
 
-                RemainingPieceCount --;
+                RemainingPieceCountWithoutKing --;
                 break;
 
             case Move.CastleFlag:
@@ -418,6 +422,7 @@ public static class Board
             // 候補手の更新
             List<Move> moves = MoveGenerator.GenerateMoves();
 
+
             // ゲームの終了
             if (moves.Count == 0) 
             {
@@ -428,6 +433,12 @@ public static class Board
                 } else {
                     Result = GameResult.Stalemate;
                 }
+                ResultCallback.Invoke();
+            }
+            else if (IsDraw)
+            {
+                Status = GameStatus.AfterGame;
+                Result = GameResult.ImpossibleCheckmate;
                 ResultCallback.Invoke();
             }
             else if (newFiftyMoveRuleCount >= 100) 
@@ -475,7 +486,6 @@ public static class Board
         return newCastlingRights;
     }
 
-
     // 駒を戻す
     public static void UnmakeMove(Move move, bool inSearch = false) 
     {   
@@ -521,7 +531,7 @@ public static class Board
                 break;
 
             case Move.CaptureFlag:
-                RemainingPieceCount ++;
+                RemainingPieceCountWithoutKing ++;
 
                 // 移動元
                 Square[movedFrom] = movedPiece;
@@ -540,7 +550,7 @@ public static class Board
                 break;
 
             case Move.EnPassantCaptureFlag:
-                RemainingPieceCount ++;
+                RemainingPieceCountWithoutKing ++;
 
                 // 移動元
                 Square[movedFrom] = movedPiece;
@@ -580,7 +590,7 @@ public static class Board
             case Move.PromoteToKnightFlag | Move.CaptureFlag:
             case Move.PromoteToRookFlag | Move.CaptureFlag:
             case Move.PromoteToQueenFlag | Move.CaptureFlag:
-                RemainingPieceCount ++;
+                RemainingPieceCountWithoutKing ++;
                 
                 // 移動元
                 Square[movedFrom] = movedPiece;
@@ -711,5 +721,39 @@ public static class BoardHelper {
         return dstToCenterFile + dstToCenterRank;
     }
 
-    public static float EndGameTransitionRate => (float)(32 - Board.RemainingPieceCount) / 32;
+    public static float EndGameTransitionRate => (float)(30 - Board.RemainingPieceCountWithoutKing) / 30;
+
+    public static bool IsDrawByImpossibleCheckmate()
+    {
+        switch(Board.RemainingPieceCountWithoutKing)
+        {
+            case 0:
+                return true;
+            case 1:
+                int whiteBishopCount = Board.PieceLists[Piece.Bishop | Piece.White].Count;
+                int blackBishopCount = Board.PieceLists[Piece.Bishop | Piece.Black].Count;
+                int whiteKnightCount = Board.PieceLists[Piece.Knight | Piece.White].Count;
+                int blackKnightCount = Board.PieceLists[Piece.Knight | Piece.Black].Count;
+                if (whiteBishopCount + blackBishopCount + whiteKnightCount + blackKnightCount == 1)
+                {
+                    return true;
+                }
+                break;
+            case 2:
+                whiteBishopCount = Board.PieceLists[Piece.Bishop | Piece.White].Count;
+                blackBishopCount = Board.PieceLists[Piece.Bishop | Piece.Black].Count;
+                if (whiteBishopCount == 1 && blackBishopCount == 1)
+                {
+                    bool isWhiteBishopInLightSquare = IsLightSquare(Board.PieceLists[Piece.Bishop | Piece.White][0]);
+                    bool isBlackBishopInLightSquare = IsLightSquare(Board.PieceLists[Piece.Bishop | Piece.Black][0]);
+
+                    if (isWhiteBishopInLightSquare == isBlackBishopInLightSquare)
+                    {
+                        return true;
+                    }
+                }
+                break;
+        }
+        return false;
+    }
 }

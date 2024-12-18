@@ -88,7 +88,7 @@ public static class Converter
                 flag |= Move.CaptureFlag;
             }
         }
-        else if (movingPiece == Piece.King && Math.Abs(targetSquare - startSquare) == 2)
+        else if (Piece.IsType(movingPiece, Piece.King) && Math.Abs(targetSquare - startSquare) == 2)
         {
             flag = Move.CastleFlag;
         }

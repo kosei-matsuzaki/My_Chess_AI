@@ -86,13 +86,13 @@ public static class AIExecutor
         Board.MakeMove(searchInfo.bestMove, inSearch: false);
     }
 
-    public static IEnumerator MakeMoveByStockfish(int elo, int depth)
+    public static IEnumerator MakeMoveByStockfish(int elo, int searchTime)
     {
         // 前の手の描画を待つ
         yield return null;
 
         string fen = Board.Fen();
-        (string bestMove, int eval) = Stockfish.GenerateNextMove(fen, elo, depth);
+        (string bestMove, int eval) = Stockfish.GenerateNextMove(fen, elo, searchTime);
 
         Move move = Converter.StringToMove(bestMove);
         Board.MakeMove(move, inSearch: false);

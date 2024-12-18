@@ -253,12 +253,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useCustomFen: 1
-  customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
+  useCustomFen: 0
+  customFen: r1bqk2r/pppp1ppp/2n2n2/4p3/1b2P3/2NB1N2/PPPP1PPP/R1BQK2R w KQkq - 6
+    5
   PlayerForWhite: 0
   PlayerForBlack: 1
-  stockfishElo: 1700
-  stockfishSearchDepth: 15
+  stockfishElo: 2400
+  stockfishSearchTime: 1000
 --- !u!4 &510211790
 Transform:
   m_ObjectHideFlags: 0
@@ -349,6 +350,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   buttonPrefab: {fileID: 3005292521328405136, guid: 26451a59d07052143995f23d03e1acb6, type: 3}
+  textPrefab: {fileID: 3302319855817788298, guid: 681455d03fe533d4cb64b6b63eab1cf9, type: 3}
   parentTransform: {fileID: 822811477}
   gameStartButtonColor: {r: 0.54416966, g: 0.39520293, b: 0.7830189, a: 1}
   undoButtonColor: {r: 0.43137255, g: 0.5403731, b: 0.6901961, a: 1}
@@ -367,10 +369,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7246c0846fdb2a145aeb9203eed785c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  maxSearchTime: 3000
   useMopUpEval: 1
   useEndgameTransitionEval: 1
   useOrderingMoves: 1
-  useTranspositionTable: 1
+  useTranspositionTable: 0
   useExternalSearch: 0
 --- !u!1 &822811473
 GameObject:
