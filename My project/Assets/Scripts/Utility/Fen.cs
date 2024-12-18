@@ -7,6 +7,8 @@ public static class FenUtility
         public readonly int[] squares;
         public readonly bool isWhiteToMove;
         public readonly int enPassantSquare;
+        public readonly int fiftyMoveRuleCount;
+        public readonly int plyCount;
 
         public readonly bool whiteKingsideCastlingRight;
         public readonly bool whiteQueensideCastlingRight;
@@ -14,11 +16,13 @@ public static class FenUtility
         public readonly bool blackQueensideCastlingRight;
     
 
-        public PostitionInfo(int[] squares, bool isWhiteToMove, int enPassantSquare, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) 
+        public PostitionInfo(int[] squares, bool isWhiteToMove, int enPassantSquare, int fiftyMoveRuleCount, int plyCount, bool whiteKing, bool whiteQueen, bool blackKing, bool blackQueen) 
         {
             this.squares = squares;
             this.isWhiteToMove = isWhiteToMove;
             this.enPassantSquare = enPassantSquare;
+            this.fiftyMoveRuleCount = fiftyMoveRuleCount;
+            this.plyCount = plyCount;
             whiteKingsideCastlingRight = whiteKing;
             whiteQueensideCastlingRight = whiteQueen;
             blackKingsideCastlingRight = blackKing;
@@ -105,7 +109,10 @@ public static class FenUtility
             enPassantSquare = Converter.StringToIndex(enPassant);
         }
 
-        return new PostitionInfo(squares, isWhiteToMove, enPassantSquare, whiteKing, whiteQueen, blackKing, blackQueen);
+        int fiftyMoveRuleCount = int.Parse(fen.Split(' ')[4]);
+        int plyCount = int.Parse(fen.Split(' ')[5]);
+
+        return new PostitionInfo(squares, isWhiteToMove, enPassantSquare, fiftyMoveRuleCount, plyCount, whiteKing, whiteQueen, blackKing, blackQueen);
     }
 
     public static string PositionToFen(PostitionInfo position) 
@@ -172,7 +179,13 @@ public static class FenUtility
             ? "-" 
             : Converter.IndexToString(position.enPassantSquare, Piece.None));
 
-        fen.Append(" 0 1");
+        // 50手ルール
+        fen.Append(' ');
+        fen.Append(position.fiftyMoveRuleCount);
+
+        // 手数
+        fen.Append(' ');
+        fen.Append(position.plyCount);
 
         return fen.ToString();
     }

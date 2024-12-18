@@ -18,6 +18,7 @@ public static class Board
     public static int Status;
     public static int Result;
 
+    // 履歴
     public static Stack<Move> MoveHistory;
     public static Move PrevMove
     {
@@ -30,9 +31,13 @@ public static class Board
         }
     }
 
+    public static Stack<GameState> GameStateHistory;
     public static GameState CurrentGameState;
     public static ulong ZobristKey => CurrentGameState.zobristKey;
-    public static Stack<GameState> GameStateHistory;
+    public static int PlyCount => CurrentGameState.plyCount;
+
+
+    public static Stack<ulong> RepetitionPositionHistory; 
 
 
     // 手番
@@ -84,8 +89,9 @@ public static class Board
 
         // 履歴の初期化
         MoveHistory = new Stack<Move> ();
-        CurrentGameState = new GameState();
         GameStateHistory = new Stack<GameState>();
+        CurrentGameState = new GameState();
+        RepetitionPositionHistory = new Stack<ulong>();
 
         // 配列の初期化
         Square = new int[64];
@@ -136,9 +142,9 @@ public static class Board
         int castlingRights = whiteCastle | blackCastle;
 
         // ハッシュ値
-        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, 0);
+        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, posInfo.fiftyMoveRuleCount, posInfo.plyCount, 0);
         ulong zobristKey = Zobrist.ComputeHash();
-        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, zobristKey);
+        CurrentGameState = new GameState(Piece.None, posInfo.enPassantSquare, castlingRights, posInfo.fiftyMoveRuleCount, posInfo.plyCount, zobristKey);
 
         GameStateHistory.Push(CurrentGameState);
 
@@ -155,6 +161,8 @@ public static class Board
             Square,
             IsWhiteToMove,
             CurrentGameState.enPassantSquare,
+            CurrentGameState.fiftyMoveRuleCount,
+            PlyCount,
             CurrentGameState.HasKingsideCastleRight(true),
             CurrentGameState.HasQueensideCastleRight(true),
             CurrentGameState.HasKingsideCastleRight(false),
@@ -193,6 +201,9 @@ public static class Board
         
         int prevEnPassantSquare = CurrentGameState.enPassantSquare;
         int newEnPassantSquare = 0;
+
+        int newFiftyMoveRuleCount = CurrentGameState.fiftyMoveRuleCount + 1;
+        int newPlyCount = CurrentGameState.plyCount;
 
         int prevCastlingRights = CurrentGameState.castlingRights;
         int newCastlingRights = CurrentGameState.castlingRights;
@@ -377,11 +388,21 @@ public static class Board
 
         // 手番の更新
         IsWhiteToMove = !IsWhiteToMove;
+
+        if (movedPieceType == Piece.Pawn || capturedPieceType != Piece.None)
+        {
+            newFiftyMoveRuleCount = 0;
+        }
         
+        if (IsWhiteToMove)
+        {
+            newPlyCount ++;
+        }
+
         // 履歴の追加
         MoveHistory.Push(move);
 
-        GameState newState = new(capturedPieceType, newEnPassantSquare, newCastlingRights, newZobristKey);
+        GameState newState = new(capturedPieceType, newEnPassantSquare, newCastlingRights, newFiftyMoveRuleCount, newPlyCount, newZobristKey);
         GameStateHistory.Push(newState);
         CurrentGameState = newState;
 
@@ -407,6 +428,12 @@ public static class Board
                 } else {
                     Result = GameResult.Stalemate;
                 }
+                ResultCallback.Invoke();
+            }
+            else if (newFiftyMoveRuleCount >= 100) 
+            {
+                Status = GameStatus.AfterGame;
+                Result = GameResult.FiftyMoveRule;
                 ResultCallback.Invoke();
             }
             else 

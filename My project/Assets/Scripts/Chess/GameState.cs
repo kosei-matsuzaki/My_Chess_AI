@@ -4,6 +4,8 @@ public readonly struct GameState
     public readonly int enPassantSquare;
     public readonly int castlingRights;
     public readonly ulong zobristKey;
+    public readonly int fiftyMoveRuleCount;
+    public readonly int plyCount;
     
     public const int WhiteKingsideMask = 0b0001;
     public const int WhiteQueensideMask = 0b0010;
@@ -14,11 +16,13 @@ public readonly struct GameState
     public const int ClearBlackKingsideMask = 0b1011;
     public const int ClearBlackQueensideMask = 0b0111;
 
-    public GameState(int capturedPieceType, int enPassantSquare, int castlingRights, ulong zobristKey)
+    public GameState(int capturedPieceType, int enPassantSquare, int castlingRights, int fiftyMoveRuleCount, int plyCount, ulong zobristKey)
     {
         this.capturedPieceType = capturedPieceType;
         this.enPassantSquare = enPassantSquare;
         this.castlingRights = castlingRights;
+        this.fiftyMoveRuleCount = fiftyMoveRuleCount;
+        this.plyCount = plyCount;
         this.zobristKey = zobristKey;
     }
 
