@@ -5,6 +5,10 @@ public static class Board
 {    
     public const int WhiteIndex = 0;
     public const int BlackIndex = 1;
+    
+    // プレイヤー情報
+    public static GameSetting.Player PlayerForWhite;
+    public static GameSetting.Player PlayerForBlack;
 
     // ボード・ピース管理配列
     public static int[] Square;
@@ -68,22 +72,28 @@ public static class Board
     public static event Action RenderBoardCallback;
     public static event Action MakeMoveCompleteCallback;
     public static event Action ResultCallback;
+    public static event Action PlayerCallback;
 
     // 初期化コールバック
     public static void Reset() 
     {
-        InitCallback.Invoke();
+        InitCallback?.Invoke();
     }
 
     public static void NextMoveAvailable() 
     {
         Status = GameStatus.InGame;
-        MakeMoveCompleteCallback.Invoke();
+        MakeMoveCompleteCallback?.Invoke();
     }
 
     // 初期化
-    public static void Initialize() 
-    {
+    public static void Initialize(string fen, GameSetting.Player whitePlayer, GameSetting.Player blackPlayer) 
+    {   
+        // プレイヤー情報の初期化
+        PlayerForWhite = whitePlayer;
+        PlayerForBlack = blackPlayer;
+        PlayerCallback?.Invoke();
+
         // ゲームステータスの初期化
         Status = GameStatus.BeforeGame;
         Result = GameResult.None;
@@ -105,13 +115,14 @@ public static class Board
         RemainingPieceCountWithoutKing = 0;
 
         SelectedSquare = -1;
+
+        LoadPosition(fen);
     }
 
     public static void LoadPosition (string fen) 
     {
         // FENの読み込み
         FenUtility.PostitionInfo posInfo = FenUtility.FenToPosition(fen);
-        Initialize();
 
         // 変数設定
         for (int squareIndex = 0; squareIndex < 64; squareIndex++) 
@@ -179,10 +190,10 @@ public static class Board
     // レンダリング
     public static void Rerender(bool onlyBoard = false) 
     {   
-        RenderBoardCallback.Invoke();
+        RenderBoardCallback?.Invoke();
         if (!onlyBoard)
         {
-            RenderPieceCallback.Invoke();
+            RenderPieceCallback?.Invoke();
         }
     }
 
@@ -433,19 +444,19 @@ public static class Board
                 } else {
                     Result = GameResult.Stalemate;
                 }
-                ResultCallback.Invoke();
+                ResultCallback?.Invoke();
             }
             else if (IsDraw)
             {
                 Status = GameStatus.AfterGame;
                 Result = GameResult.ImpossibleCheckmate;
-                ResultCallback.Invoke();
+                ResultCallback?.Invoke();
             }
             else if (newFiftyMoveRuleCount >= 100) 
             {
                 Status = GameStatus.AfterGame;
                 Result = GameResult.FiftyMoveRule;
-                ResultCallback.Invoke();
+                ResultCallback?.Invoke();
             }
             else 
             {

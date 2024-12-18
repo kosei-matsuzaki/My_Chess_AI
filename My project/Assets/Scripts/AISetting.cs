@@ -7,7 +7,7 @@ public class AISetting : MonoBehaviour
     public bool useEndgameTransitionEval = true;
     public bool useOrderingMoves = true;
     public bool useTranspositionTable = true;
-    public bool useExternalSearch = true;
+    public bool useSearchExtension = true;
     
     void Start()
     {   
@@ -29,7 +29,7 @@ public class AISetting : MonoBehaviour
             useEndgameTransitionEval: useEndgameTransitionEval,
             useOrderingMoves: useOrderingMoves,
             useTranspositionTable: useTranspositionTable,
-            useExternalSearch: useExternalSearch
+            useSearchExtension: useSearchExtension
         ));
     }
 }

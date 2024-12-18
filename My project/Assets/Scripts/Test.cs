@@ -71,7 +71,7 @@ public class Test
     // テスト実行関数
     public static void MoveCountTest(string fen, int depth)
     {   
-        Board.LoadPosition(fen);
+        Board.Initialize(fen, GameSetting.Player.None, GameSetting.Player.None);
         Board.Rerender();
 
         Dictionary<string, int> dict = Stockfish.CountData(fen, depth);

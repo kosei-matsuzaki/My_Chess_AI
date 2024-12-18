@@ -53,13 +53,14 @@ public class GameSetting : MonoBehaviour
 
     public enum Player
     {
+        None,
         Human,
-        MyAI,
+        AI,
         Stockfish
     }
 
     public Player PlayerForWhite = Player.Human;
-    public Player PlayerForBlack = Player.MyAI;
+    public Player PlayerForBlack = Player.AI;
     public int stockfishElo = 2000;
     public int stockfishSearchTime = 1000;
 
@@ -88,7 +89,7 @@ public class GameSetting : MonoBehaviour
         {
             case Player.Human:
                 return;
-            case Player.MyAI:
+            case Player.AI:
                 StartCoroutine(AIExecutor.MakeMove());
                 break;
             case Player.Stockfish:
@@ -100,7 +101,7 @@ public class GameSetting : MonoBehaviour
     public void Initialize() 
     {
         string fen = useCustomFen ? customFen : defaultFen;
-        Board.LoadPosition(fen);
+        Board.Initialize(fen, PlayerForWhite, PlayerForBlack);
     }
 
     public Player CurrentPlayer() 

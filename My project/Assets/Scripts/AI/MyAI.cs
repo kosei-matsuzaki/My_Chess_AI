@@ -110,7 +110,7 @@ public static class MyAI
         {
             Board.MakeMove(moves[i], inSearch: true);
 
-            int extension = AIExecutor.Setting.UseExternalSearch ? CalculateExtensionDepth(moves[i], numExtensions) : 0;
+            int extension = AIExecutor.Setting.UseSearchExtension ? CalculateExtensionDepth(moves[i], numExtensions) : 0;
             int evaluation = -Search(depth - 1 + extension, plyFromRoot + 1, -beta, -alpha, numExtensions + extension);
             
             Board.UnmakeMove(moves[i], inSearch: true);

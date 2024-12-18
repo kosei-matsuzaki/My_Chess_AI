@@ -8,7 +8,9 @@ using System.Collections.Generic;
 public class UIManager : MonoBehaviour
 {
     public GameObject buttonPrefab;
-    public GameObject textPrefab;
+    public GameObject resultTextPrefab;
+    public GameObject playerTextPrefab;
+    public GameObject evaluationTextPrefab;
 
     public Transform parentTransform;
 
@@ -32,7 +34,9 @@ public class UIManager : MonoBehaviour
         exportFENButton = CreateButton("Export", new Vector2(450, 50), exportFENButtonColor, Export);
         testButton = CreateButton("Run Test", new Vector2(450, -100), testButtonColor, RunTest);
 
+        Board.PlayerCallback += Player;
         Board.ResultCallback += Result;
+        AIExecutor.OnSearchFinished += EvaluationValue;
     }
 
     void OnDestroy()
@@ -58,7 +62,9 @@ public class UIManager : MonoBehaviour
             testButton.onClick.RemoveListener(RunTest);
         }
 
+        Board.PlayerCallback -= Player;
         Board.ResultCallback -= Result;
+        AIExecutor.OnSearchFinished -= EvaluationValue;
     }
 
     void GameStart() 
@@ -77,13 +83,13 @@ public class UIManager : MonoBehaviour
     void Export()
     {
         Logger.Log($"FEN: {Board.Fen()}");
+        Logger.Log($"Zobrist Hash: {Board.ZobristKey}");
     }
 
     void Reset()
-    {
+    {   
+        DeleteAllText();
         Board.Reset();
-
-        DeleteText();
     }
 
     void RunTest()
@@ -95,8 +101,21 @@ public class UIManager : MonoBehaviour
     {
         if (Board.Status == GameStatus.AfterGame) 
         {
-            CreateText(GameResult.String(Board.Result));
+            CreateText(resultTextPrefab, GameResult.String(Board.Result));
         }
+    }
+
+    public void Player()
+    {
+        CreateText(playerTextPrefab, $"{Board.PlayerForWhite}", setY: true, yPos: UIHelper.PlayerWhiteY);
+        CreateText(playerTextPrefab, $"{Board.PlayerForBlack}", setY: true, yPos: UIHelper.PlayerBlackY);
+    }
+
+    public void EvaluationValue()
+    {   
+        DeleteEvaluationText();
+        CreateText(evaluationTextPrefab, $"evaluation = {AIExecutor.WhiteEvaluationValue}", setY: true, yPos: UIHelper.EvalWhiteY);
+        CreateText(evaluationTextPrefab, $"evaluation = {AIExecutor.BlackEvaluationValue}", setY: true, yPos: UIHelper.EvalBlackY);
     }
 
     IEnumerator TestByEach() 
@@ -154,9 +173,15 @@ public class UIManager : MonoBehaviour
         return buttonComponent;
     }
 
-    private void CreateText(string text)
+    private void CreateText(GameObject prefab, string text, bool setY = false, float yPos = 0)
     {
-        GameObject textObj = Instantiate(textPrefab, parentTransform);
+        GameObject textObj = Instantiate(prefab, parentTransform);
+
+        RectTransform rectTransform = textObj.GetComponent<RectTransform>();
+        if (rectTransform != null && setY)
+        {
+            rectTransform.anchoredPosition = new Vector2(rectTransform.anchoredPosition.x, yPos);
+        }
 
         TMP_Text textComponent = textObj.GetComponent<TMP_Text>();
         if (textComponent != null)
@@ -165,11 +190,22 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private void DeleteText()
+    private void DeleteAllText()
     {
         foreach (Transform child in parentTransform)
         {
             if (child.gameObject.GetComponent<TMP_Text>() != null)
+            {
+                Destroy(child.gameObject);
+            }
+        }
+    }
+
+    private void DeleteEvaluationText()
+    {
+        foreach (Transform child in parentTransform)
+        {
+            if (child.gameObject.GetComponent<TMP_Text>() != null && child.gameObject.GetComponent<TMP_Text>().text.Contains("evaluation"))
             {
                 Destroy(child.gameObject);
             }

@@ -72,12 +72,12 @@ public class BoardRenderer: MonoBehaviour {
         // 右クリックで描画開始位置の取得
         if (Input.GetMouseButtonDown(1))
         {
-            startMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition());
+            startMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition(), UIHelper.ArrowZLayer);
         }
         // 右クリック解除で描画終了位置の取得
         if (Input.GetMouseButtonUp(1))
         {   
-            Vector3 endMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition());
+            Vector3 endMousePosition = UIHelper.GetNearestSquarePosition(UIHelper.GetMousePosition(), UIHelper.ArrowZLayer);
             int startSquare = UIHelper.PositionToSquare(startMousePosition);
             int endSquare = UIHelper.PositionToSquare(endMousePosition);
 

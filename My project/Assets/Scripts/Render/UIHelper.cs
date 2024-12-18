@@ -6,9 +6,15 @@ public class UIHelper
 
     public const float BoardZLayer = 0f;
     public const float PieceZLayer = -1f;
-    public const float ActionZLayer = -2f;
+    public const float ArrowZLayer = -2f;
+    public const float ActionZLayer = -3f;
 
     public const int SquareTransformX = -2;
+
+    public const int PlayerBlackY = 370;
+    public const int EvalBlackY = 300;
+    public const int PlayerWhiteY = -300;
+    public const int EvalWhiteY = -370;
     
     public static Vector2 RankLabelOffset = new Vector2(-0.35f, 0.35f);
     public static Vector2 FileLabelOffset = new Vector2(0.35f, -0.35f);
@@ -26,12 +32,12 @@ public class UIHelper
     }
 
     // マウスに最も近いマスの中心座標を取得
-    public static Vector3 GetNearestSquarePosition(Vector3 worldPosition)
+    public static Vector3 GetNearestSquarePosition(Vector3 worldPosition, float zLayer = 0f)
     {
         float file = Mathf.Floor(worldPosition.x) + 0.5f;
         float rank = Mathf.Floor(worldPosition.y) + 0.5f;
 
-        return new Vector3(file, rank, 0);
+        return new Vector3(file, rank, zLayer);
     }
 
     // 中心座標からマスのインデックスを取得

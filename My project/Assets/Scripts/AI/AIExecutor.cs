@@ -2,6 +2,7 @@ using System.Collections;
 using System.Threading.Tasks;
 using System.Threading;
 using UnityEngine;
+using System;
 
 public enum AIType
 {
@@ -23,16 +24,16 @@ public static class AIExecutor
 
         public bool UseOrderingMoves;
         public bool UseTranspositionTable;
-        public bool UseExternalSearch;
+        public bool UseSearchExtension;
 
-        public Settings(int maxSearchTime, bool useMopUpEval, bool useEndgameTransitionEval, bool useOrderingMoves, bool useTranspositionTable, bool useExternalSearch)
+        public Settings(int maxSearchTime, bool useMopUpEval, bool useEndgameTransitionEval, bool useOrderingMoves, bool useTranspositionTable, bool useSearchExtension)
         {
             MaxSearchTime = maxSearchTime;
             UseMopUpEval = useMopUpEval;
             UseEndgameTransitionEval = useEndgameTransitionEval;
             UseOrderingMoves = useOrderingMoves;
             UseTranspositionTable = useTranspositionTable;
-            UseExternalSearch = useExternalSearch;
+            UseSearchExtension = useSearchExtension;
         }
     }
     public static Settings Setting;
@@ -57,6 +58,12 @@ public static class AIExecutor
     }
     private static SearchInfo searchInfo;
 
+
+    public static int WhiteEvaluationValue;
+    public static int BlackEvaluationValue;
+    public static event Action OnSearchFinished;
+
+
     public static void Initialize(Settings newSetting)
     {   
         Setting = newSetting;
@@ -68,7 +75,7 @@ public static class AIExecutor
     public static IEnumerator MakeMove()
     {   
         // 前の手の描画を待つ
-        yield return null;
+        yield return WaitingTime;
 
         SearchCancelled = false;
 
@@ -83,20 +90,43 @@ public static class AIExecutor
         yield return WaitingTime;
 
         Logger.Log($"Move: {Converter.MoveToString(searchInfo.bestMove)}, Searched depth: {searchInfo.searchedDepth}, Searched position: {searchInfo.positionSearched}, Transposition found: {searchInfo.transpositionFound}, Table occupancy rate: {TranspositionTable.GetOccupancyRate()}, Evaluation: {searchInfo.evaluation}");
+        if (Board.IsWhiteToMove)
+        {
+            WhiteEvaluationValue = searchInfo.evaluation;
+        }
+        else
+        {
+            BlackEvaluationValue = searchInfo.evaluation;
+        }
+
         Board.MakeMove(searchInfo.bestMove, inSearch: false);
+
+        OnSearchFinished?.Invoke();
     }
 
     public static IEnumerator MakeMoveByStockfish(int elo, int searchTime)
     {
         // 前の手の描画を待つ
-        yield return null;
+        yield return WaitingTime;
 
         string fen = Board.Fen();
         (string bestMove, int eval) = Stockfish.GenerateNextMove(fen, elo, searchTime);
 
+        Logger.Log($"Move: {bestMove}, Stockfish evaluation: {eval}");
+        if (Board.IsWhiteToMove)
+        {
+            WhiteEvaluationValue = eval;
+        }
+        else
+        {
+            BlackEvaluationValue = eval;
+        }
+
+        yield return WaitingTime;
+
         Move move = Converter.StringToMove(bestMove);
         Board.MakeMove(move, inSearch: false);
 
-        Logger.Log($"Move: {bestMove}, Flag: {move.MoveFlag}, Stockfish evaluation: {eval}");
+        OnSearchFinished?.Invoke();
     }
 }
