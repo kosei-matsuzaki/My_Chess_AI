@@ -477,15 +477,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 783dcba9810ca0c4a997e598dbb41416, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lightCol: {r: 0.7905838, g: 0.84739953, b: 0.8867924, a: 1}
-  darkCol: {r: 0.31772876, g: 0.4660692, b: 0.5660378, a: 1}
-  movableLightCol: {r: 0.61348695, g: 0.5494838, b: 0.7924528, a: 1}
-  movableDarkCol: {r: 0.40105432, g: 0.36133856, b: 0.5283019, a: 1}
-  historyLightCol: {r: 0.6595489, g: 0.6886792, b: 0.43854573, a: 1}
-  historyDarkCol: {r: 0.46151367, g: 0.509434, b: 0.31479177, a: 1}
-  highlightLightCol: {r: 0.6981132, g: 0.4325076, b: 0.4247953, a: 1}
+  lightCol: {r: 0.9294118, g: 0.94117653, b: 0.82745105, a: 1}
+  darkCol: {r: 0.44705886, g: 0.56078434, b: 0.31764707, a: 1}
+  movableLightCol: {r: 0.3921569, g: 0.6784314, b: 0.5882353, a: 1}
+  movableDarkCol: {r: 0.25591847, g: 0.6698113, b: 0.52806723, a: 1}
+  historyLightCol: {r: 0.69540644, g: 0.735849, b: 0.2880918, a: 1}
+  historyDarkCol: {r: 0.73333335, g: 0.78823537, b: 0.18039216, a: 1}
+  highlightLightCol: {r: 0.92549026, g: 0.49803925, b: 0.4156863, a: 1}
   highlightDarkCol: {r: 0.6509434, g: 0.31626025, b: 0.31626025, a: 1}
-  arrowCol: {r: 0.754717, g: 0.51265377, b: 0.23139909, a: 0.7294118}
+  arrowCol: {r: 0.9245283, g: 0.64374816, b: 0.100302614, a: 0.7294118}
   squarePrefab: {fileID: 7517566863071471010, guid: 915559bfe85f85b43b0bcb92f1e9d261, type: 3}
 --- !u!114 &871257804
 MonoBehaviour:
@@ -500,7 +500,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   buttonPrefab: {fileID: 3005292521328405136, guid: 26451a59d07052143995f23d03e1acb6, type: 3}
-  textPrefab: {fileID: 3302319855817788298, guid: 681455d03fe533d4cb64b6b63eab1cf9, type: 3}
+  resultTextPrefab: {fileID: 3302319855817788298, guid: 681455d03fe533d4cb64b6b63eab1cf9, type: 3}
+  playerTextPrefab: {fileID: 6572730364049003380, guid: ec83908d81731144ba69160412143c29, type: 3}
+  evaluationTextPrefab: {fileID: 4494581489245583304, guid: b1e730c7dada4f34eb2cb7b5520990be, type: 3}
   parentTransform: {fileID: 765874957}
   gameStartButtonColor: {r: 0.745283, g: 0.5492177, b: 0.20038268, a: 1}
   undoButtonColor: {r: 0.2284006, g: 0.3490566, b: 0.22227661, a: 1}
@@ -519,12 +521,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useCustomFen: 0
-  customFen: 8/3r4/3k4/8/8/3K4/8/8 w - - 0 1
-  PlayerForWhite: 1
-  PlayerForBlack: 0
+  useCustomFen: 1
+  customFen: 6r1/q1r2p1k/p1p2Qpp/5b1N/2P5/8/PP3PPP/3R1RK1 w - - 0 1
+  PlayerForWhite: 2
+  PlayerForBlack: 1
   stockfishElo: 2000
-  stockfishSearchDepth: 20
+  stockfishSearchTime: 2000
 --- !u!114 &871257806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -537,12 +539,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7246c0846fdb2a145aeb9203eed785c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxSearchTime: 2000
+  maxSearchTime: 5000
   useMopUpEval: 1
   useEndgameTransitionEval: 1
   useOrderingMoves: 1
   useTranspositionTable: 1
-  useExternalSearch: 1
+  useSearchExtension: 1
 --- !u!1 &1058914712
 GameObject:
   m_ObjectHideFlags: 0
