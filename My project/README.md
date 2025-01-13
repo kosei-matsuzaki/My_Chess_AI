@@ -25,35 +25,47 @@ Unity: 2022.3.53f1
     - HierarchyよりCreate Empty
 2. Inspectorの設定
     - Scripts/GameSetting.cs
-    ![alt text](image-1.png)
         - 特定の盤面から開始する場合はUse Cutsom Fenにチェックを入れ, Custom FenにFENを入力する
         - 「AI」が今回作成したもの
+      
+          ![alt text](image-1.png)
     - Scripts/AISetting.cs
-    ![alt text](image-2.png)
         - Max Search Timeは探索時間[ms]
         - その他はAIの機能
+
+          ![alt text](image-2.png)
     - Scripts/Render/UIManager.cs
-    ![alt text](image-3.png)
         - 添付画像のようにPrehabを設定
         - Parent TransformにはCanvasを指定
+
+           ![alt text](image-3.png)
     - Scripts/Render/BoardRenderer.cs
-    ![alt text](image-4.png)
         - Prehabとボードの色を自由に選択
+
+          ![alt text](image-4.png)
     - Scripts/Render/PieceRenderer.cs
-    ![alt text](image-5.png)
         - Assets/Imageより適切な駒の画像を設定
+     
+          ![alt text](image-5.png)
     - Scripts/Render/Sound.cs
-    ![alt text](image-6.png)
         - Assets/Audioより適切な音声を設定
+     
+          ![alt text](image-6.png)
     - Add ComponentよりAudio/AudioSourceを追加
-    ![alt text](image-7.png)
+      
+        ![alt text](image-7.png)
+
 3. その他設定
     - Edit/Project Settings/Script Execution Orderを添付画像のように設定
-    ![alt text](image-8.png)
+      
+        ![alt text](image-8.png)
     - Edit/Project Settings/Tags And LayersからBoardレイヤーとPieceレイヤーを追加
-    ![alt text](image-9.png)
+      
+        ![alt text](image-9.png)
+
 4. 実行
 ![alt text](image-10.png)
+
 - マウス操作
     - 左クリック＆ドラッグ：駒の移動
     - 左クリック＆長押し：移動可能マスの表示
