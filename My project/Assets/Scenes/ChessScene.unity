@@ -477,10 +477,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 783dcba9810ca0c4a997e598dbb41416, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lightCol: {r: 0.9294118, g: 0.94117653, b: 0.82745105, a: 1}
-  darkCol: {r: 0.44705886, g: 0.56078434, b: 0.31764707, a: 1}
-  movableLightCol: {r: 0.3921569, g: 0.6784314, b: 0.5882353, a: 1}
-  movableDarkCol: {r: 0.25591847, g: 0.6698113, b: 0.52806723, a: 1}
+  lightCol: {r: 0.91193485, g: 0.92123175, b: 0.9339623, a: 1}
+  darkCol: {r: 0.2917853, g: 0.4679712, b: 0.745283, a: 1}
+  movableLightCol: {r: 0.41460484, g: 0.7264151, b: 0.6294075, a: 1}
+  movableDarkCol: {r: 0.3260057, g: 0.6226415, b: 0.5171709, a: 1}
   historyLightCol: {r: 0.69540644, g: 0.735849, b: 0.2880918, a: 1}
   historyDarkCol: {r: 0.73333335, g: 0.78823537, b: 0.18039216, a: 1}
   highlightLightCol: {r: 0.92549026, g: 0.49803925, b: 0.4156863, a: 1}
@@ -521,10 +521,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51f0f6b41216a3049a8ba405ab4a99a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useCustomFen: 1
-  customFen: 6r1/q1r2p1k/p1p2Qpp/5b1N/2P5/8/PP3PPP/3R1RK1 w - - 0 1
+  useCustomFen: 0
+  customFen: 8/3r4/3k4/8/3K4/8/8/8 b - - 1 1
   PlayerForWhite: 2
-  PlayerForBlack: 1
+  PlayerForBlack: 3
   stockfishElo: 2000
   stockfishSearchTime: 2000
 --- !u!114 &871257806
@@ -544,7 +544,7 @@ MonoBehaviour:
   useEndgameTransitionEval: 1
   useOrderingMoves: 1
   useTranspositionTable: 1
-  useSearchExtension: 1
+  useSearchExtension: 0
 --- !u!1 &1058914712
 GameObject:
   m_ObjectHideFlags: 0

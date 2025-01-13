@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 using System.IO;
 using System.Text;
 
@@ -107,7 +106,7 @@ public class Test
 
         List<Move> moves = MoveGenerator.GenerateMoves();
         int totalCountInCurrentSearch = 0;
-
+    
         foreach (Move move in moves) 
         {
             Board.MakeMove(move, inSearch: true);

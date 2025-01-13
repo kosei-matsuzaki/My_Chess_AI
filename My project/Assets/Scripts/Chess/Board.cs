@@ -206,6 +206,12 @@ public static class Board
         int targetSquare = move.TargetSquare;
 
         int movedPiece = Square[startSquare];
+        // MovedPieceがNoneになることがある(原因不明)
+        if (movedPiece == Piece.None) 
+        {
+            return;
+        }
+
         int movedPieceType = Piece.Type(movedPiece);
         int movedPieceZobristTableIndex = Zobrist.PieceToZobristKey[movedPiece];
 

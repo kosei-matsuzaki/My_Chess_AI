@@ -4,9 +4,7 @@ using System.Text.RegularExpressions;
 
 public class Stockfish
 {
-    //const string PathToStockfish = "C:\\Users\\81704\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
     const string PathToStockfish = "C:\\Users\\PC_User\\Downloads\\stockfish-windows-x86-64-avx2\\stockfish\\stockfish-windows-x86-64-avx2.exe";
-    
     
     // Stockfishを実行し、手数データを取得する
     public static Dictionary<string, int> CountData(string fen, int depth) 

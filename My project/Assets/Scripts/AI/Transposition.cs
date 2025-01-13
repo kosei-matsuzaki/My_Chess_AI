@@ -115,7 +115,6 @@ public static class TranspositionTable
                 }
                 break;
         }
-
         return false;
     }
 

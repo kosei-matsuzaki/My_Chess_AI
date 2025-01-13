@@ -130,11 +130,9 @@ public class Opponent {
                             isChecking = true;
                             continue;
                         } 
-
                         else if (isChecking)
                             // キングの先の探索終了
                             break;
-
                         else 
                         {
                             // ピン状態とする
