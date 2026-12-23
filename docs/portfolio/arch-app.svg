@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 688" width="360" height="688" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif">
+<title>Chess AI のアプリケーション構成</title>
+<defs><marker id="chess-ai-arch-app-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="d-head" d="M0,0.5 L7.5,4 L0,7.5 z" fill="#9aa2b0"/></marker></defs>
+<rect class="d-bg" width="360" height="688" fill="#0f1116"/>
+<rect class="d-frame" x="8" y="10" width="344" height="560" fill="#0a0b0e" stroke="#232733"/>
+<text class="d-frame-label" x="342" y="25" text-anchor="end" font-size="12" fill="#6b7382">Unity の中</text>
+<text class="d-tier" x="20" y="44" font-size="12" fill="#6b7382">対局の設定</text>
+<rect class="d-box" x="20.0" y="52" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="31.0" y="71" font-size="13" fill="#e9ecf1">GameSetting</text>
+<text class="d-sub" x="31.0" y="88" font-size="12" fill="#9aa2b0">人・AI・Stockfish</text>
+<rect class="d-box" x="184.0" y="52" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="71" font-size="13" fill="#e9ecf1">AISetting</text>
+<text class="d-sub" x="195.0" y="88" font-size="12" fill="#9aa2b0">5 機能の ON/OFF</text>
+<line class="d-line" x1="60" y1="103" x2="60" y2="129" stroke="#9aa2b0" stroke-width="1.25" marker-end="url(#chess-ai-arch-app-ah)"/>
+<text class="d-flow" x="72" y="120.0" font-size="12" fill="#9aa2b0">手番で起動</text>
+<text class="d-tier" x="20" y="146" font-size="12" fill="#6b7382">探索の実行</text>
+<rect class="d-box" x="20.0" y="154" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="31.0" y="173" font-size="13" fill="#e9ecf1">AIExecutor</text>
+<text class="d-sub" x="31.0" y="190" font-size="12" fill="#9aa2b0">時間で打ち切る</text>
+<rect class="d-box" x="184.0" y="154" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="173" font-size="13" fill="#e9ecf1">Test</text>
+<text class="d-sub" x="195.0" y="190" font-size="12" fill="#9aa2b0">perft で手数を照合</text>
+<line class="d-line" x1="60" y1="205" x2="60" y2="231" stroke="#9aa2b0" stroke-width="1.25" marker-end="url(#chess-ai-arch-app-ah)"/>
+<text class="d-flow" x="72" y="222.0" font-size="12" fill="#9aa2b0">探索を依頼</text>
+<text class="d-tier" x="20" y="248" font-size="12" fill="#6b7382">探索エンジン</text>
+<rect class="d-box" x="20.0" y="256" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<rect class="d-key" x="20.0" y="256" width="3" height="46" fill="#6187c7"/>
+<text class="d-name" x="31.0" y="275" font-size="13" fill="#e9ecf1">MyAI</text>
+<text class="d-sub" x="31.0" y="292" font-size="12" fill="#9aa2b0">αβ・反復深化</text>
+<rect class="d-box" x="184.0" y="256" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="275" font-size="13" fill="#e9ecf1">Evaluation</text>
+<text class="d-sub" x="195.0" y="292" font-size="12" fill="#9aa2b0">駒割・PST・終盤</text>
+<rect class="d-box" x="20.0" y="310" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="31.0" y="329" font-size="13" fill="#e9ecf1">MoveOrderer</text>
+<text class="d-sub" x="31.0" y="346" font-size="12" fill="#9aa2b0">有望な手を先に</text>
+<rect class="d-box" x="184.0" y="310" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="329" font-size="13" fill="#e9ecf1">置換表</text>
+<text class="d-sub" x="195.0" y="346" font-size="12" fill="#9aa2b0">Zobrist・64MB</text>
+<line class="d-line" x1="60" y1="361" x2="60" y2="387" stroke="#9aa2b0" stroke-width="1.25" marker-start="url(#chess-ai-arch-app-ah)" marker-end="url(#chess-ai-arch-app-ah)"/>
+<text class="d-flow" x="72" y="378.0" font-size="12" fill="#9aa2b0">指す・戻す</text>
+<text class="d-tier" x="20" y="404" font-size="12" fill="#6b7382">盤面とルール</text>
+<rect class="d-box" x="20.0" y="412" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="31.0" y="431" font-size="13" fill="#e9ecf1">Board</text>
+<text class="d-sub" x="31.0" y="448" font-size="12" fill="#9aa2b0">mailbox・差分で更新</text>
+<rect class="d-box" x="184.0" y="412" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="431" font-size="13" fill="#e9ecf1">MoveGenerator</text>
+<text class="d-sub" x="195.0" y="448" font-size="12" fill="#9aa2b0">合法手の生成</text>
+<line class="d-line" x1="60" y1="463" x2="60" y2="489" stroke="#9aa2b0" stroke-width="1.25" marker-end="url(#chess-ai-arch-app-ah)"/>
+<text class="d-flow" x="72" y="480.0" font-size="12" fill="#9aa2b0">変化を通知</text>
+<text class="d-tier" x="20" y="506" font-size="12" fill="#6b7382">画面と音</text>
+<rect class="d-box" x="20.0" y="514" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="31.0" y="533" font-size="13" fill="#e9ecf1">BoardRenderer</text>
+<text class="d-sub" x="31.0" y="550" font-size="12" fill="#9aa2b0">盤・マウス入力</text>
+<rect class="d-box" x="184.0" y="514" width="156.0" height="46" fill="#151820" stroke="#363c4b"/>
+<text class="d-name" x="195.0" y="533" font-size="13" fill="#e9ecf1">Sound</text>
+<text class="d-sub" x="195.0" y="550" font-size="12" fill="#9aa2b0">手の種類ごとの音</text>
+<line class="d-line" x1="60" y1="581" x2="60" y2="607" stroke="#9aa2b0" stroke-width="1.25" marker-start="url(#chess-ai-arch-app-ah)" marker-end="url(#chess-ai-arch-app-ah)"/>
+<text class="d-flow" x="72" y="598.0" font-size="12" fill="#9aa2b0">UCI（FEN・コマンド）</text>
+<text class="d-tier" x="10" y="624" font-size="12" fill="#6b7382">外部プロセス</text>
+<rect class="d-ext" x="10.0" y="632" width="340" height="46" fill="none" stroke="#363c4b" stroke-dasharray="4 3"/>
+<text class="d-name-ext" x="21.0" y="651" font-size="13" fill="#9aa2b0">stockfish.exe</text>
+<text class="d-sub" x="21.0" y="668" font-size="12" fill="#9aa2b0">対戦相手と perft の照合</text>
+</svg>
